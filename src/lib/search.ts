@@ -72,3 +72,55 @@ export function highlighter(tokens: string[]) {
 }
 
 export const queryTokens = tokenise;
+
+let indexPromise: Promise<SearchIndex> | null = null;
+/** Fetches and prepares /search-index.json once per visit (shared by the header search and the chat). */
+export const loadSearchIndex = () => (indexPromise ??= fetch('/search-index.json')
+  .then(r => { if (!r.ok) throw new Error(`search index: ${r.status}`); return r.json(); })
+  .then(prepare)
+  .catch(err => { indexPromise = null; throw err; }));
+
+// Words that say nothing about the topic of a chat question ("how do I stop people pleasing?" → stop, people, pleasing)
+const STOP = new Set(`a about after again all also am an and any are as at be because been being but by can could did do does
+doing don't for from get got had has have having he her how i i'm if in into is it it's its just know like me more most my
+need no not of on one or our out over really she should so some something stop than that the their them then there these
+they this to too up us very want was way we were what when where which who why will with without would you your yours
+remi remi's help tell please anything thing things feel feeling get getting keep keeps someone
+book books program programs course courses product products buy`.split(/\s+/));
+
+/** "pleasing" → "pleas", "relationships" → "relationship": a rough stem, matched at the start of words. */
+const stem = (t: string) => t.length > 5 ? t.replace(/(?:ing|ed|es|s)$/, '') : t;
+
+export type Suggestion = { href: string; title: string; heading: string };
+
+/** Pages worth offering for a free-text chat question: looser than search() (most, not all, of the meaningful words
+ *  must match; words are stemmed), best section per page, articles / programs / models first. */
+export function suggest(index: Prepared[], question: string, { limit = 3, exclude = '' } = {}): Suggestion[] {
+  const tokens = [...new Set(tokenise(question).filter(t => !STOP.has(t) && t.length > 2))].map(stem);
+  if (!tokens.length) return [];
+  const patterns = tokens.map(wordStart);
+  const need = Math.max(1, Math.ceil(tokens.length * 0.6));
+  const best = new Map<string, { e: Prepared; score: number; showHead: boolean }>();
+
+  for (const e of index) {
+    if (e.u === exclude || e.u === '/privacy-policy') continue;
+    let score = 0, matched = 0, inHeads = 0, inPages = 0;
+    for (const re of patterns) {
+      const inHead = re.test(e.nh), inPage = re.test(e.np), inText = re.test(e.nt);
+      if (inHead || inPage || inText) matched++;
+      if (inHead) inHeads++;
+      if (inPage) inPages++;
+      score += (inHead ? 6 : 0) + (inPage ? 8 : 0) + (inText ? 1 : 0);
+    }
+    if (matched < need) continue;
+    score += matched * 5;
+    if (/^\/(articles|products|ideas-models|books)\/./.test(e.u)) score += 4;
+    const seen = best.get(e.u);
+    // The section heading is worth showing only when it, not the page title, is what matched
+    if (!seen || score > seen.score) best.set(e.u, { e, score, showHead: inHeads >= need && inPages < need && e.nh !== e.np && !/[•$]/.test(e.h) });
+  }
+  const ranked = [...best.values()].sort((a, b) => b.score - a.score);
+  const floor = (ranked[0]?.score ?? 0) * 0.6;
+  return ranked.filter(r => r.score >= floor).slice(0, limit)
+    .map(({ e, showHead }) => ({ href: e.u, title: e.p, heading: showHead ? e.h : '' }));
+}

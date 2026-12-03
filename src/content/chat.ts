@@ -1,5 +1,7 @@
-// "Talk to Remi" chat widget content. Replies are scripted and matched on keywords;
-// swap the reply step in components/shared/ChatWidget.tsx for a real backend later.
+// "Talk to Remi" chat widget content. Speaking, facilitation, media and coaching questions get a scripted reply
+// (matched on keywords below) that leads to the enquiry form; anything else is looked up in the site search index
+// (`suggest` in lib/search.ts) and answered with up to three matching articles, programs or pages, falling back to
+// the scripted reply when nothing matches.
 
 export type ChatReply = { text: string; cta: string; interest: string };
 
@@ -7,10 +9,13 @@ export const CHAT = {
   title: 'Talk to Remi',
   avatar: '/assets/photos/story.webp',
   teaser: 'Have a question? Talk to Remi',
-  greeting: "Hi, thanks for stopping by. Ask about keynotes, strategy days, media or Remi's books and programs. Pick a topic or type a question.",
-  placeholder: 'Ask about keynotes, strategy days…',
+  greeting: "Hi, thanks for stopping by. Ask about anything you're working through and I'll point you to Remi's articles, models and programs, or ask about keynotes, strategy days and media. Pick a topic or type a question.",
+  placeholder: 'Ask a question or name a topic…',
   formLink: 'Prefer a form? Send a full enquiry',
-  quickReplies: ['Keynote speaking', 'Strategy day', 'Podcast / media', 'Books & programs'],
+  quickReplies: ['Relationships', 'Leadership', 'Self-esteem', 'Keynote speaking', 'Strategy day', 'Podcast / media', 'Books & programs'],
+  /** Shown above the pages the chat found on the site, and the enquiry link under them */
+  foundText: 'Here’s what I found on the site that might help:',
+  foundCta: 'Still have a question? Send it to the team',
   replyDelayMs: 1100,
 };
 
@@ -22,6 +27,16 @@ export const CHAT_REPLIES: Record<string, ChatReply> = {
   Coaching: { text: "Remi doesn't take on individual coaching, but her books and programs work through the same frames. Would one of those help?", cta: 'See books & programs', interest: 'Products' },
   Other: { text: "Good question. I can help with keynotes, strategy days, media and Remi's books and programs. For anything else, send the details through the enquiry form and Remi's team will pick it up.", cta: 'Open the enquiry form', interest: 'Other' },
 };
+
+/** Offered for a books / programs question that names nothing more specific */
+export const CHAT_BROWSE = [
+  { href: '/programs', title: 'Programs', heading: 'Where shall we begin?' },
+  { href: '/products', title: 'Self-paced programs', heading: 'Every program, by topic, with its price' },
+  { href: '/books', title: 'Books', heading: 'Remi’s books' },
+];
+
+/** Topics answered with the scripted reply only; every other question is looked up on the site first */
+export const CHAT_SCRIPTED = new Set(['Speaking', 'Facilitation', 'Media', 'Coaching']);
 
 // First match wins, top to bottom; anything else falls through to "Other"
 export const CHAT_TOPICS: [RegExp, string][] = [

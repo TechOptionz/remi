@@ -1,13 +1,17 @@
 'use client';
 
-// "Talk to Remi" chat widget, shown on every page. Copy, scripted replies and keyword matching live in content/chat.ts.
+// "Talk to Remi" chat widget, shown on every page. Copy, scripted replies and keyword matching live in content/chat.ts;
+// questions on other topics are answered with matching pages from the site search index (suggest in lib/search.ts).
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CHAT, CHAT_REPLIES, CHAT_TOPICS, type ChatReply } from '@/content/chat';
+import { CHAT, CHAT_BROWSE, CHAT_REPLIES, CHAT_SCRIPTED, CHAT_TOPICS, type ChatReply } from '@/content/chat';
 import { presetSelect } from '@/lib/forms';
+import { loadSearchIndex, suggest, type Suggestion } from '@/lib/search';
 
-type Message = { who: 'me' | 'them'; text: string; reply?: ChatReply; href?: string };
+type Message = { who: 'me' | 'them'; text: string; reply?: ChatReply; href?: string; found?: Suggestion[] };
+
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 // A page's own form (marked data-chat-form="<select name>") takes the enquiry when it offers that topic;
 // otherwise people go to the homepage enquiry form with the topic preset
@@ -49,12 +53,18 @@ export default function ChatWidget() {
     setTyping(true);
     const t = text.toLowerCase();
     const topic = CHAT_TOPICS.find(([pattern]) => pattern.test(t))?.[1] ?? 'Other';
-    // Swap this timeout for a real backend call later
-    setTimeout(() => {
-      const reply = CHAT_REPLIES[topic];
-      setMessages(m => [...m, { who: 'them', text: reply.text, reply, href: enquiryHref(reply.interest) }]);
+    const reply = CHAT_REPLIES[topic];
+    const found = CHAT_SCRIPTED.has(topic)
+      ? Promise.resolve([])
+      : loadSearchIndex().then(index => suggest(index, text, { exclude: pathname }), () => []);
+    Promise.all([found, wait(CHAT.replyDelayMs)]).then(([hits]) => {
+      const pages = hits.length || topic !== 'Products' ? hits : CHAT_BROWSE;
+      const href = enquiryHref(reply.interest);
+      setMessages(m => [...m, pages.length
+        ? { who: 'them', text: CHAT.foundText, found: pages, reply, href }
+        : { who: 'them', text: reply.text, reply, href }]);
       setTyping(false);
-    }, CHAT.replyDelayMs);
+    });
   }
 
   const onCta = (reply: ChatReply) => {
@@ -83,7 +93,21 @@ export default function ChatWidget() {
           {messages.map((m, i) => (
             <div className={`msg msg--${m.who}`} key={i}>
               <div className="bubble">{m.text}</div>
-              {m.reply && <Link href={m.href!} className="chat-cta" onClick={() => onCta(m.reply!)}>{m.reply.cta} →</Link>}
+              {m.found && (
+                <ul className="chat-found">
+                  {m.found.map(f => (
+                    <li key={f.href}>
+                      <Link href={f.href} onClick={() => setOpen(false)}>
+                        <strong>{f.title}</strong>
+                        {f.heading && <span>{f.heading}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {m.reply && (m.found
+                ? <Link href={m.href!} className="chat-more" onClick={() => onCta(m.reply!)}>{CHAT.foundCta} →</Link>
+                : <Link href={m.href!} className="chat-cta" onClick={() => onCta(m.reply!)}>{m.reply.cta} →</Link>)}
             </div>
           ))}
           {typing && <div className="typing" aria-label="Typing"><span></span><span></span><span></span></div>}
