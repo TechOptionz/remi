@@ -2,6 +2,7 @@
 
 // Shared form plumbing: presetting a <select> from links/chat, and the lead submission.
 import { useEffect, type RefObject } from 'react';
+import { track } from '@/lib/analytics';
 
 const PRESET_EVENT = 'rp:preset-select';
 
@@ -109,6 +110,11 @@ export async function sendLead(kind: LeadKind, fields: Record<string, string>): 
       body: JSON.stringify({ kind, fields, token }),
     });
     if (res.ok) {
+      // The Google tag hears about every form that went through: which kind and what it was about, never who sent it
+      track(kind === 'feedback' ? 'reader_question' : 'generate_lead', {
+        lead_kind: kind,
+        lead_topic: fields.product || fields.invitation || fields.interest || fields.page,
+      });
       if (kind === 'newsletter') try { localStorage.setItem(NEWSLETTER_JOINED_KEY, '1'); } catch {}
       return null;
     }

@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
     <section className="section legal" aria-labelledby="privacy-h">
       <div className="legal-inner">
         <h1 id="privacy-h" className="part-title part-title--sm">Privacy Policy</h1>
-        <p className="legal-updated">Last updated: 30 September 2026</p>
+        <p className="legal-updated">Last updated: 6 December 2026</p>
 
         <p>This policy explains how Remi Pearson (&ldquo;we&rdquo;, &ldquo;us&rdquo;) handles personal information collected through remipearson.com. We handle personal information in line with the Australian Privacy Principles in the <em>Privacy Act 1988</em> (Cth).</p>
 
@@ -29,13 +29,14 @@ export default function PrivacyPolicy() {
         <p>We use a small number of service providers to run the site, and they only process information on our behalf:</p>
         <ul>
           <li><strong>Vercel</strong> hosts the site and provides privacy-friendly visitor analytics that do not use cookies or identify you personally.</li>
+          <li><strong>Google</strong> (Google Analytics, loaded through Google Tag Manager) shows us how the site is used: which pages are visited, roughly where visitors are and what kind of device they use. It sets cookies in your browser to tell one visit from another. We do not send Google your name, your email address or anything you write in a form.</li>
           <li><strong>Resend</strong> delivers form notifications and emails, and stores newsletter subscriber details.</li>
           <li><strong>Vimeo</strong> and <strong>YouTube</strong> host the videos and conversations linked or embedded on the site. When you play or open one, that service may set its own cookies under its own privacy policy.</li>
         </ul>
         <p>Some of these providers store data outside Australia, including in the United States. We will otherwise only disclose personal information where the law requires it.</p>
 
         <h2 id="cookies">Cookies and local storage</h2>
-        <p>This site does not use advertising or tracking cookies. It remembers a couple of display preferences (such as the colour palette) in your browser&rsquo;s local storage; these stay on your device and are never sent to us.</p>
+        <p>Google Analytics sets cookies that tell one visit from another, so we can see, in aggregate, how the site is used. You can block them in your browser&rsquo;s settings or with <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google&rsquo;s opt-out add-on</a>, and the site will work just the same. The site also remembers a couple of display preferences (such as the colour palette) in your browser&rsquo;s local storage; these stay on your device and are never sent to us.</p>
 
         <h2 id="keeping-it-safe">Keeping it safe</h2>
         <p>The site is served over an encrypted connection and we limit access to your information to the people who need it to respond to you. We keep enquiries only for as long as we need them, and you can unsubscribe from email at any time.</p>

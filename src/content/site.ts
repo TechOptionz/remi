@@ -13,6 +13,8 @@ export const SITE = {
   vimeoId: '1221386697',
   // Speaker reel on /invite-remi#speaker-reel (linked from About Remi). Uses the featured talk until a dedicated reel exists.
   speakerReelVimeoId: '1221386697',
+  // The site's Google tag (a Tag Manager container; Google Analytics 4 is connected to it). In <head> on the live site only: app/layout.tsx.
+  gtmId: 'GTM-P7MR99DZ',
 };
 
 // ---------- Navigation (header, mobile menu and footer "Explore" column) ----------

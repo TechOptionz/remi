@@ -74,6 +74,7 @@ All of them are listed and explained in `.env.example`. Set them in `.env.local`
 | Admin screen (`/admin`) | `ADMIN_PASSWORD` |
 | Ebook and program sales (Stripe) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
 | Ebook downloads (Vercel Blob) | `BOOKS_DOWNLOAD_SECRET`, `BLOB_READ_WRITE_TOKEN` |
+| Google tag: Tag Manager + GA4 (on by itself on the live site) | optional `NEXT_PUBLIC_GTM_ID` to load it locally or on previews |
 | Course enrolment (Thinkific) | `THINKIFIC_ACCESS_TOKEN` or `THINKIFIC_API_KEY`, `THINKIFIC_SUBDOMAIN`, optional `THINKIFIC_SCHOOL_URL` |
 | CRM sync (GoHighLevel) | `GHL_TOKEN`, `GHL_LOCATION_ID`, optional `GHL_PIPELINE_ID`, `GHL_STAGE_ID` |
 | Bot check on forms (Cloudflare Turnstile) | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` |
