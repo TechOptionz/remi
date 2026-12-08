@@ -206,7 +206,7 @@ const LANDINGS: Record<(typeof LANDING_SLUGS)[number], { page: () => React.React
     page: SffLanding,
     metadata: {
       title: 'Selling from Stage Fundamentals: The Eight-Step Pitch — Remi Pearson',
-      description: 'Know how to make the offer when it’s your turn to speak: the eight-step pitch structure for workshops, webinars and live events, from Remi Pearson, who has sold more than $50 million from stage. Three focused videos. $79 AUD. Join the waitlist.',
+      description: 'Know how to make the offer when it’s your turn to speak: the eight-step pitch structure for workshops, webinars and live events, from Remi Pearson, who has sold more than $50 million from stage. Three focused videos. $79 AUD. Self-paced, available now.',
     },
   },
 };

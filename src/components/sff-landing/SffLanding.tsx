@@ -2,22 +2,23 @@
 // app/products/[slug]/page.tsx). Follows the four-part mockup: the dark hero over the audience (part one), "You know
 // your subject" and the three videos as photo rows with the dark price band (part two), the eight steps as framed
 // boxes on the dark band (part three), Remi's $50M figure, who it is for and what you'll receive, the questions and
-// the dark close with the waitlist form (part four). Copy and lists in content/sff-landing.ts; styles
-// styles/sff-landing.css (.sff-*).
+// the dark close with the waitlist form (part four), which becomes the buy button once the program is on sale (<BuyMode>,
+// app/products/[slug]/page.tsx). Copy and lists in content/sff-landing.ts; styles styles/sff-landing.css (.sff-*).
 import Link from 'next/link';
 import WaitlistForm from '@/components/landing/WaitlistForm';
+import { LiveHref, OnSale } from '@/components/landing/BuyMode';
 import { productHref } from '@/content/products';
-import { FAQ, RECEIVE, SFF, SFF_PRICE, STARTING_POINT, STEPS, VIDEOS } from '@/content/sff-landing';
+import { FAQ, FAQ_ON_SALE, RECEIVE, SALE_NOTE, SFF, SFF_PRICE, STARTING_POINT, STEPS, VIDEOS } from '@/content/sff-landing';
 
 function Img({ name, alt, width, height, className = '', eager }: { name: string; alt: string; width: number; height: number; className?: string; eager?: boolean }) {
   return <img className={className} src={`/assets/sff-landing/${name}.webp`} alt={alt} width={width} height={height} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />;
 }
 
-/** Every button goes to the waitlist form in the closing band. */
+/** Every button goes to the waitlist form in the closing band, or straight to checkout once the program is on sale. */
 function Btn() {
-  return <a href="#get" className="sff-btn">Join the waitlist</a>;
+  return <LiveHref href="#get" className="sff-btn"><OnSale sale={`Buy now • ${SFF_PRICE}`}>Join the waitlist</OnSale></LiveHref>;
 }
-const Notify = () => <p className="sff-small">Be notified when we’re taking applications again.</p>;
+const Notify = () => <OnSale sale={<p className="sff-small">{SALE_NOTE}</p>}><p className="sff-small">Be notified when we’re taking applications again.</p></OnSale>;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -131,7 +132,11 @@ export default function SffLanding() {
         <section className="sff-section sff-rule" aria-labelledby="sff-faq-h">
           <h2 id="sff-faq-h" className="sff-h2 sff-h2--big">A few questions before you join</h2>
           <dl className="sff-faq">
-            {FAQ.map(f => <div key={f.q}><dt>{f.q}</dt><dd>{f.a}</dd></div>)}
+            {FAQ.map(f => {
+              const row = (x: typeof f) => <div key={x.q}><dt>{x.q}</dt><dd>{x.a}</dd></div>;
+              const sale = FAQ_ON_SALE[f.q];
+              return sale ? <OnSale key={f.q} sale={row(sale)}>{row(f)}</OnSale> : row(f);
+            })}
           </dl>
           <p className="sff-small">Looking for the complete program? <Link href={productHref('selling-from-stage')}>Selling from Stage</Link> explores the wider preparation, design and application in greater depth.</p>
         </section>

@@ -1,7 +1,8 @@
 // Which programs can be bought on the site, and where their buy buttons go: Stripe Checkout on this site, then the buyer
 // is enrolled in the program's Thinkific course (lib/product-sales.ts, lib/thinkific.ts). Open by default (SOLD_HERE, Nov 2026):
 // Critical Alignment Model for Leaders, Trust That Holds and the free Safe or Risky Problems? (a registration, not a
-// sale); the other programs keep their "Coming soon" / waitlist sign-ups until the admin screen (/admin) opens them.
+// sale) and, since Dec 2026, Selling from Stage Fundamentals; the other programs keep their "Coming soon" / waitlist sign-ups
+// until the admin screen (/admin) opens them.
 // A paid program goes on sale when BOTH
 //   - STRIPE_SECRET_KEY is set at build time, and
 //   - its Thinkific course id is in THINKIFIC_COURSES below,
@@ -15,7 +16,8 @@ import { RANGE_DESIGNS } from '@/content/product-ranges';
 /** The programs that are open by default (a link saved on the admin screen, /admin, wins over this): a paid one is sold
  *  through Stripe Checkout and the buyer enrolled in its Thinkific course; a free one (Safe or Risky Problems?) has a
  *  registration form on its page that enrols the person straight away (liveFree in lib/program-links.ts). */
-export const SOLD_HERE = new Set(['critical-alignment-model-for-leaders', 'trust-that-holds', 'safe-or-risky-problems']);
+export const SOLD_HERE = new Set(['critical-alignment-model-for-leaders', 'trust-that-holds', 'safe-or-risky-problems',
+  'selling-from-stage-fundamentals']);
 
 /** Thinkific course id for each program, by product slug: the number in the course's admin address,
  *  https://remi-s-site-9bea.thinkific.com/manage/courses/<id>. Add a line as each course is built. */
