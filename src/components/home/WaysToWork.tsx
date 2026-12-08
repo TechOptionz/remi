@@ -26,7 +26,10 @@ export default function WaysToWork() {
           <h2>Take the frames with you</h2>
           <p>Books, self-paced programs and tools built on Remi's models, for leaders who want to work through the thinking on their own terms.</p>
         </div>
-        <Link href="/programs" className="btn btn--outline">Browse books &amp; programs</Link>
+        <div className="work-actions">
+          <Link href="/books" className="btn btn--outline">Browse books</Link>
+          <Link href="/programs" className="btn btn--outline">Browse programs</Link>
+        </div>
       </div>
     </section>
   );
