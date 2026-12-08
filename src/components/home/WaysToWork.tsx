@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 // WAYS TO WORK
 export default function WaysToWork() {
   return (
@@ -24,7 +26,7 @@ export default function WaysToWork() {
           <h2>Take the frames with you</h2>
           <p>Books, self-paced programs and tools built on Remi's models, for leaders who want to work through the thinking on their own terms.</p>
         </div>
-        <a href="#contact" className="btn btn--outline" data-interest="Products">Browse books &amp; programs</a>
+        <Link href="/programs" className="btn btn--outline">Browse books &amp; programs</Link>
       </div>
     </section>
   );
