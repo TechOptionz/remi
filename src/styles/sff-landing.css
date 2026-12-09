@@ -30,7 +30,7 @@
 .sff-label--center::after { max-width:120px; }
 .sff .sff-lede { margin-top:18px; font-size:clamp(18px,1.6vw,21px); line-height:1.5; }
 .sff .sff-small { margin-top:12px; font-size:14.5px; opacity:.8; }
-.sff-intro { max-width:46em; margin-inline:auto; }
+.sff-intro, .sff p.sff-intro { max-width:46em; margin-inline:auto; }
 .sff .sff-statement { margin-top:clamp(24px,3vw,32px); font-family:var(--display); font-variation-settings:'wdth' 100; font-weight:600; font-size:clamp(21px,2vw,27px); line-height:1.3; }
 
 /* Buttons: copper, letter-spaced */
