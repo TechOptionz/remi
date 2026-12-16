@@ -1,15 +1,16 @@
 'use client';
 
 // "Talk to Remi" chat widget, shown on every page. Copy, scripted replies and keyword matching live in content/chat.ts;
-// questions on other topics are answered with matching pages from the site search index (suggest in lib/search.ts).
+// questions on other topics are answered with matching pages from the site search index (suggest in lib/search.ts),
+// plus Selling from Stage / CAM for Leaders when the question touches their subject (CHAT_FEATURED).
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CHAT, CHAT_BROWSE, CHAT_REPLIES, CHAT_SCRIPTED, CHAT_TOPICS, type ChatReply } from '@/content/chat';
+import { CHAT, CHAT_BROWSE, CHAT_FEATURED, CHAT_REPLIES, CHAT_SCRIPTED, CHAT_TOPICS, type ChatReply } from '@/content/chat';
 import { presetSelect } from '@/lib/forms';
 import { loadSearchIndex, suggest, type Suggestion } from '@/lib/search';
 
-type Message = { who: 'me' | 'them'; text: string; reply?: ChatReply; href?: string; found?: Suggestion[] };
+type Message = { who: 'me' | 'them'; text: string; reply?: ChatReply; href?: string; found?: Suggestion[]; featured?: Suggestion[] };
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -59,9 +60,12 @@ export default function ChatWidget() {
       : loadSearchIndex().then(index => suggest(index, text, { exclude: pathname }), () => []);
     Promise.all([found, wait(CHAT.replyDelayMs)]).then(([hits]) => {
       const pages = hits.length || topic !== 'Products' ? hits : CHAT_BROWSE;
+      const featured = CHAT_SCRIPTED.has(topic) ? [] : CHAT_FEATURED
+        .filter(f => (topic === 'Products' || f.match.test(t)) && f.href !== pathname && !pages.some(p => p.href === f.href))
+        .map(({ href, title, heading }) => ({ href, title, heading }));
       const href = enquiryHref(reply.interest);
-      setMessages(m => [...m, pages.length
-        ? { who: 'them', text: CHAT.foundText, found: pages, reply, href }
+      setMessages(m => [...m, pages.length || featured.length
+        ? { who: 'them', text: pages.length ? CHAT.foundText : CHAT.featuredText, found: pages, featured, reply, href }
         : { who: 'them', text: reply.text, reply, href }]);
       setTyping(false);
     });
@@ -93,7 +97,7 @@ export default function ChatWidget() {
           {messages.map((m, i) => (
             <div className={`msg msg--${m.who}`} key={i}>
               <div className="bubble">{m.text}</div>
-              {m.found && (
+              {!!m.found?.length && (
                 <ul className="chat-found">
                   {m.found.map(f => (
                     <li key={f.href}>
@@ -104,6 +108,21 @@ export default function ChatWidget() {
                     </li>
                   ))}
                 </ul>
+              )}
+              {!!m.featured?.length && (
+                <div className="chat-featured">
+                  {!!m.found?.length && <span className="chat-featured-label">{m.featured.length > 1 ? CHAT.featuredLabelMany : CHAT.featuredLabel}</span>}
+                  <ul className="chat-found chat-found--featured">
+                    {m.featured.map(f => (
+                      <li key={f.href}>
+                        <Link href={f.href} onClick={() => setOpen(false)}>
+                          <strong>{f.title}</strong>
+                          <span>{f.heading}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
               {m.reply && (m.found
                 ? <Link href={m.href!} className="chat-more" onClick={() => onCta(m.reply!)}>{CHAT.foundCta} →</Link>

@@ -22,6 +22,10 @@
 .chat-found a:hover, .chat-found a:focus-visible { background:rgba(var(--accent-rgb),.1); border-color:var(--accent); }
 .chat-found strong { font-size:13.5px; font-weight:700; line-height:1.35; color:var(--ink-strong); }
 .chat-found span { font-size:12.5px; line-height:1.4; color:rgba(var(--ink-rgb),.65); }
+.chat-featured { display:flex; flex-direction:column; gap:6px; width:100%; }
+.chat-featured-label { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:rgba(var(--ink-rgb),.5); margin-top:4px; }
+.chat-found--featured a { background:rgba(var(--accent-rgb),.12); border-color:var(--accent); }
+.chat-found--featured a:hover, .chat-found--featured a:focus-visible { background:rgba(var(--accent-rgb),.2); }
 .chat-more { font-size:12.5px; font-weight:600; color:var(--accent); }
 .chat-more:hover { color:var(--ink); }
 .chips { display:flex; flex-wrap:wrap; gap:8px; padding-top:4px; }
