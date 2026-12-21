@@ -15,6 +15,8 @@ export const SITE = {
   speakerReelVimeoId: '1221386697',
   // The site's Google tag (a Tag Manager container; Google Analytics 4 is connected to it). In <head> on the live site only: app/layout.tsx.
   gtmId: 'GTM-P7MR99DZ',
+  // The GA4 property's measurement id, for sales sent from the server (lib/ga-purchase.ts). Never a second snippet in the page.
+  ga4Id: 'G-J3TBBLSFNQ',
 };
 
 // ---------- Navigation (header, mobile menu and footer "Explore" column) ----------

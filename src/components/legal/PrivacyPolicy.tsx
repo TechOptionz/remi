@@ -29,7 +29,7 @@ export default function PrivacyPolicy() {
         <p>We use a small number of service providers to run the site, and they only process information on our behalf:</p>
         <ul>
           <li><strong>Vercel</strong> hosts the site and provides privacy-friendly visitor analytics that do not use cookies or identify you personally.</li>
-          <li><strong>Google</strong> (Google Analytics, loaded through Google Tag Manager) shows us how the site is used: which pages are visited, roughly where visitors are and what kind of device they use. It sets cookies in your browser to tell one visit from another. We do not send Google your name, your email address or anything you write in a form.</li>
+          <li><strong>Google</strong> (Google Analytics, loaded through Google Tag Manager) shows us how the site is used: which pages are visited, roughly where visitors are and what kind of device they use. It sets cookies in your browser to tell one visit from another. We do not send Google your name, your email address or anything you write in a form. When you buy something, we tell it which product was bought, the amount and a payment reference, linked to the same cookie but not to your name or email address.</li>
           <li><strong>Resend</strong> delivers form notifications and emails, and stores newsletter subscriber details.</li>
           <li><strong>Vimeo</strong> and <strong>YouTube</strong> host the videos and conversations linked or embedded on the site. When you play or open one, that service may set its own cookies under its own privacy policy.</li>
         </ul>

@@ -6,6 +6,7 @@ import { productBySlug, productHref } from '@/content/products';
 import { amountOf, imageOf, PLUS_GST } from '@/content/checkout';
 import { liveOnSale } from '@/lib/program-links';
 import { stripe } from '@/lib/book-sales';
+import { gaIds } from '@/lib/ga-purchase';
 import { gstRateId } from '@/lib/product-sales';
 
 export const runtime = 'nodejs';
@@ -35,7 +36,7 @@ async function checkout(request: Request, slug: string) {
           },
         },
       }],
-      metadata: { product: slug },
+      metadata: { product: slug, ...gaIds(request) },
       payment_intent_data: { metadata: { product: slug }, description: product.title },
       success_url: `${origin}/products/thank-you?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}${productHref(slug)}`,

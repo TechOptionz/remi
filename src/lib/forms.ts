@@ -110,9 +110,10 @@ export async function sendLead(kind: LeadKind, fields: Record<string, string>): 
       body: JSON.stringify({ kind, fields, token }),
     });
     if (res.ok) {
-      // The Google tag hears about every form that went through: which kind and what it was about, never who sent it
-      track(kind === 'feedback' ? 'reader_question' : 'generate_lead', {
-        lead_kind: kind,
+      // The Google tag hears about every form that went through: which kind and what it was about, never who sent it.
+      // Joining a free program that is open is a `registration`, not a waitlist place; a filled honeypot is a bot, not a lead
+      if (!fields.fax) track(kind === 'feedback' ? 'reader_question' : 'generate_lead', {
+        lead_kind: fields.enrol ? 'registration' : kind,
         lead_topic: fields.product || fields.invitation || fields.interest || fields.page,
       });
       if (kind === 'newsletter') try { localStorage.setItem(NEWSLETTER_JOINED_KEY, '1'); } catch {}

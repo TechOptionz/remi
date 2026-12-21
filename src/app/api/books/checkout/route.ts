@@ -1,6 +1,7 @@
 // A book's Buy button posts here (a plain form, so it works without JavaScript): opens Stripe Checkout for that book at
 // the price its page shows, then Stripe returns the buyer to /books/thank-you. See lib/book-sales.ts.
 import { amountOf, bookBySlug, onSale, stripe } from '@/lib/book-sales';
+import { gaIds } from '@/lib/ga-purchase';
 
 export const runtime = 'nodejs';
 
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
           },
         },
       }],
-      metadata: { book: b.slug },
+      metadata: { book: b.slug, ...gaIds(request) },
       payment_intent_data: { metadata: { book: b.slug }, description: `${b.title} ebook` },
       success_url: `${origin}/books/thank-you?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/books/${b.slug}`,

@@ -1,9 +1,10 @@
 // Stripe's payment listener for every sale (Stripe → Developers → Webhooks, event checkout.session.completed and
 // checkout.session.async_payment_succeeded): ebooks (metadata `book`, lib/book-sales.ts) and programs (metadata
 // `product`, lib/product-sales.ts). Emails the buyer their download / access link and the team a sale notification,
-// once per order. Answers 500 when delivery fails so Stripe tries again.
+// once per order, then reports the sale to GA4 (lib/ga-purchase.ts). Answers 500 when delivery fails so Stripe tries again.
 import type Stripe from 'stripe';
 import { deliver, firstDelivery, forgetDelivery, paidOrder, stripe } from '@/lib/book-sales';
+import { sendPurchase } from '@/lib/ga-purchase';
 import { deliverProduct, paidProductOrder } from '@/lib/product-sales';
 
 export const runtime = 'nodejs';
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
       await forgetDelivery(sale.session.id);
       return new Response('Delivery failed', { status: 500 });
     }
+    await sendPurchase(sale.session, { id: sale.product.slug, name: sale.product.title, category: 'Program' });
     return Response.json({ received: true, delivered: true });
   }
 
@@ -51,5 +53,6 @@ export async function POST(request: Request) {
     await forgetDelivery(order.session.id);
     return new Response('Delivery failed', { status: 500 });
   }
+  await sendPurchase(order.session, { id: order.book.slug, name: `${order.book.title} (ebook)`, category: 'Book' });
   return Response.json({ received: true, delivered: true });
 }

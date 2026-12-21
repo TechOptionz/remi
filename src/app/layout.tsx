@@ -11,6 +11,7 @@ import ScrollToTop from '@/components/layout/ScrollToTop';
 import SmoothScroll from '@/components/layout/SmoothScroll';
 import Footer from '@/components/layout/Footer';
 import GoogleTag from '@/components/layout/GoogleTag';
+import CheckoutClicks from '@/components/layout/CheckoutClicks';
 import ChatWidget from '@/components/shared/ChatWidget';
 import NewsletterPrompt from '@/components/shared/NewsletterPrompt';
 
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ChatWidget />
           <NewsletterPrompt />
         </SiteStateProvider>
+        {GTM_ID && <CheckoutClicks />}
         <Analytics />
       </body>
     </html>
