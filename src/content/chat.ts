@@ -14,9 +14,10 @@ export const CHAT = {
   placeholder: 'Ask a question or name a topic…',
   formLink: 'Prefer a form? Send a full enquiry',
   quickReplies: ['Relationships', 'Leadership', 'Self-esteem', 'Selling from Stage', 'Critical Alignment Model', 'Keynote speaking', 'Strategy day', 'Podcast / media', 'Books & programs'],
-  /** Shown above the pages the chat found on the site, and the enquiry link under them */
+  /** Shown above the pages the chat found on the site */
   foundText: 'Here’s what I found on the site that might help:',
-  foundCta: 'Still have a question? Send it to the team',
+  /** Closes the latest answer, above all the quick replies again; `ask` links to the enquiry form */
+  again: { ask: 'Ask the team', rest: ' or dive into more of Remi’s world…' },
   /** Label over the featured programs (CHAT_FEATURED), and the opening line when they are all the chat found */
   featuredLabel: 'Remi’s program on this',
   featuredLabelMany: 'Remi’s programs on this',

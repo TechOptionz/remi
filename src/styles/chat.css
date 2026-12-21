@@ -26,7 +26,9 @@
 .chat-featured-label { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:rgba(var(--ink-rgb),.5); margin-top:4px; }
 .chat-found--featured a { background:rgba(var(--accent-rgb),.12); border-color:var(--accent); }
 .chat-found--featured a:hover, .chat-found--featured a:focus-visible { background:rgba(var(--accent-rgb),.2); }
-.chat-more { font-size:12.5px; font-weight:600; color:var(--accent); }
+.chat-again { padding-top:10px; border-top:1px solid rgba(var(--ink-rgb),.1); }
+.chat-again p { margin:0 0 6px; }
+.chat-more { font-weight:700; color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
 .chat-more:hover { color:var(--ink); }
 .chips { display:flex; flex-wrap:wrap; gap:8px; padding-top:4px; }
 .chip { background:transparent; border:1px solid rgba(var(--accent-rgb),.5); color:var(--ink); padding:8px 13px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; transition:background .2s, border-color .2s; }

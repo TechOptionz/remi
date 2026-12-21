@@ -38,7 +38,13 @@ export default function ChatWidget() {
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => setFormHref(enquiryHref()), [pathname]);
-  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages, typing, open]);
+  // An answer opens at the question it replies to, so its first pages are not pushed out of view by the topics under it
+  useEffect(() => {
+    const el = log.current;
+    if (!el) return;
+    const asked = typing ? null : [...el.querySelectorAll<HTMLElement>('.msg--me')].at(-1);
+    el.scrollTop = asked ? asked.offsetTop - el.offsetTop - 12 : el.scrollHeight;
+  }, [messages, typing, open]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('keydown', onKey);
@@ -76,6 +82,13 @@ export default function ChatWidget() {
     setOpen(false);
   };
 
+  const last = messages.at(-1);
+  const chips = (
+    <div className="chips">
+      {CHAT.quickReplies.map(label => <button type="button" className="chip" key={label} onClick={() => send(label)}>{label}</button>)}
+    </div>
+  );
+
   return (
     <div className={['chat', open ? 'is-open' : '', seen ? 'is-seen' : ''].filter(Boolean).join(' ')}>
       <div className="chat-panel" role="dialog" aria-label={CHAT.title} hidden={!open}>
@@ -89,11 +102,7 @@ export default function ChatWidget() {
         <div className="chat-log" role="log" aria-live="polite" ref={log}>
           <span className="chat-day">Today</span>
           <div className="msg msg--them"><div className="bubble">{CHAT.greeting}</div></div>
-          {messages.length === 0 && (
-            <div className="chips">
-              {CHAT.quickReplies.map(label => <button type="button" className="chip" key={label} onClick={() => send(label)}>{label}</button>)}
-            </div>
-          )}
+          {messages.length === 0 && chips}
           {messages.map((m, i) => (
             <div className={`msg msg--${m.who}`} key={i}>
               <div className="bubble">{m.text}</div>
@@ -124,11 +133,15 @@ export default function ChatWidget() {
                   </ul>
                 </div>
               )}
-              {m.reply && (m.found
-                ? <Link href={m.href!} className="chat-more" onClick={() => onCta(m.reply!)}>{CHAT.foundCta} →</Link>
-                : <Link href={m.href!} className="chat-cta" onClick={() => onCta(m.reply!)}>{m.reply.cta} →</Link>)}
+              {m.reply && !m.found && <Link href={m.href!} className="chat-cta" onClick={() => onCta(m.reply!)}>{m.reply.cta} →</Link>}
             </div>
           ))}
+          {!typing && last?.reply && (
+            <div className="chat-again">
+              <p><Link href={last.href!} className="chat-more" onClick={() => onCta(last.reply!)}>{CHAT.again.ask}</Link>{CHAT.again.rest}</p>
+              {chips}
+            </div>
+          )}
           {typing && <div className="typing" aria-label="Typing"><span></span><span></span><span></span></div>}
         </div>
         <form className="chat-input" onSubmit={e => { e.preventDefault(); const input = e.currentTarget.elements.namedItem('message') as HTMLInputElement; send(input.value); e.currentTarget.reset(); }}>
