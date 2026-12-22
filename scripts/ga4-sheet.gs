@@ -1,23 +1,27 @@
 /**
  * Daily GA4 → Google Sheet refresh (Google Apps Script; not part of the website build).
- * Aggregate figures only: no names, emails, client ids or addresses with query strings.
+ * Aggregate figures only: no names, emails, client or transaction ids, or addresses with query strings.
  *
  * Setup, from a Google account with Viewer access to the GA4 property (it owns the Sheet and the schedule):
  *  1. New Google Sheet → Extensions → Apps Script → paste this file over Code.gs.
  *  2. Services (+) → Google Analytics Data API → Add (it must be called AnalyticsData).
- *  3. Project settings → Time zone → Melbourne, to match the property. Check PROPERTY_ID below (GA4 → Admin → Property details; not the G-… id).
- *  4. Run `setup` once and approve the access it asks for: it fills the Sheet and schedules the daily refresh.
+ *  3. Check PROPERTY_ID below (GA4 → Admin → Property details; not the G-… id).
+ *  4. Run `setup` once and approve the access it asks for: it fills the Sheet, sets its timezone and schedules the daily
+ *     refresh. Run it again after pasting a new version of this file.
  *  5. Check the Status tab, then share the Sheet as Viewer.
  * GA4 must have lead_kind, lead_topic and checkout_product as event-scoped custom dimensions (Admin → Custom
- * definitions); they collect from the day they are registered. Until then those tabs show an error in Status.
+ * definitions); they collect from the day they are registered (MAPPED_FROM is the first full day). Earlier events cannot
+ * be classified and say so in their tabs; a "(not set)" after that day is a fault to look into.
  *
  * Each run replaces the last WINDOW_DAYS completed days, so late data is corrected, and keeps older rows as they were.
  * A tab whose query fails keeps its old rows and is named in Status.
  */
 const PROPERTY_ID = '567520378'; // numbers only; the property reports in Melbourne time
-const FIRST_DAY = '2026-12-01';    // the first run fills from here
+const TIMEZONE = 'Australia/Melbourne'; // the property's; also used for the daily refresh and the workbook
+const FIRST_DAY = '2026-12-07';    // the Google tag went live at about 1:20am that day; nothing was tracked before
+const MAPPED_FROM = '2026-12-22';  // first full day of lead_kind, lead_topic and checkout_product
 const WINDOW_DAYS = 30;
-const REFRESH_HOUR = 6;            // in the script's own timezone (Project settings)
+const REFRESH_HOUR = 6;            // Melbourne time
 const CURRENCY = 'AUD';
 
 const event = name => ({ filter: { fieldName: 'eventName', stringFilter: { value: name } } });
@@ -54,16 +58,19 @@ const TABS = {
     dims: [['Date', 'date'], ['Kind', 'customEvent:lead_kind'], ['Offer or topic', 'customEvent:lead_topic']],
     mets: [['Submissions', 'eventCount']], filter: event('generate_lead'),
   },
-  // Revenue is the amount paid, GST included, as on the Stripe payment
+  // Revenue is the AUD price charged, GST included, as on the Stripe order, even if Stripe let the buyer pay in their own
+  // currency. `count` is read from GA4 to count the different
+  // orders, and is never written to the Sheet
   'Purchases': {
-    dims: [['Date', 'date'], ['Transaction ID', 'transactionId'], ['Product', 'itemName'], ['Paid in', 'currencyCode']],
+    dims: [['Date', 'date'], ['Product', 'itemName'], ['Currency', 'currencyCode']], count: ['Orders', 'transactionId'],
     mets: [['Quantity', 'itemsPurchased'], [`Revenue (${CURRENCY})`, 'itemRevenue']], filter: event('purchase'),
   },
 };
 
 function setup() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'refresh').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('refresh').timeBased().everyDays(1).atHour(REFRESH_HOUR).create();
+  ScriptApp.newTrigger('refresh').timeBased().everyDays(1).atHour(REFRESH_HOUR).inTimezone(TIMEZONE).create();
+  SpreadsheetApp.getActive().setSpreadsheetTimeZone(TIMEZONE);
   refresh();
 }
 
@@ -98,7 +105,11 @@ function refresh() {
     ['Last fully successful refresh', last ? show(new Date(last)) : 'none yet', ''],
     ['Last attempt', show(now), failed.length ? `Failed: ${failed.join(', ')}` : 'All tabs refreshed'],
     ['Reporting timezone (GA4 property)', zone, ''],
-    ['Coverage', `${FIRST_DAY} to yesterday`, `The last ${WINDOW_DAYS} days are replaced on every run`],
+    ['Workbook timezone', book.getSpreadsheetTimeZone(), 'Dates are written as text in the property\'s timezone, so this does not move them'],
+    ['Scheduled refresh', `Daily, ${REFRESH_HOUR}:00 to ${REFRESH_HOUR + 1}:00`, TIMEZONE],
+    ['Coverage', `${FIRST_DAY} to ${Utilities.formatDate(new Date(Date.now() - 864e5), zone || TIMEZONE, 'yyyy-MM-dd')}`, `Whole days, midnight to midnight. The last ${WINDOW_DAYS} are replaced on every run`],
+    ['Note', `Tracking began during ${FIRST_DAY}, a part day. Earlier days were not tracked; they are not zero.`, ''],
+    ['Note', `Form kind, offer and Buy-click product are complete from ${MAPPED_FROM}.`, 'Earlier events are counted but cannot be classified. Free program registrations before then count as waitlist.'],
     ['Currency', CURRENCY, 'Amount paid, GST included'],
     ['Note', 'Do not add up Visitors across days or rows: one person can appear in several.', 'GA4 can take 24–48 hours to settle a day.'],
     ['Note', 'Visitors who block Google Analytics are missing, buyers included. Stripe is the record of revenue.', ''],
@@ -118,30 +129,48 @@ function report_(tab, startDate) {
   do {
     const res = AnalyticsData.Properties.runReport({
       dateRanges: [{ startDate, endDate: 'yesterday' }],
-      dimensions: tab.dims.map(d => ({ name: d[1] })), metrics: tab.mets.map(m => ({ name: m[1] })),
+      dimensions: [...tab.dims, ...(tab.count ? [tab.count] : [])].map(d => ({ name: d[1] })), metrics: tab.mets.map(m => ({ name: m[1] })),
       dimensionFilter: tab.filter, currencyCode: CURRENCY, limit: size, offset,
       orderBys: [{ dimension: { dimensionName: 'date' } }],
     }, `properties/${PROPERTY_ID}`);
     const meta = res.metadata || {};
     zone = meta.timeZone || zone; withheld = withheld || !!meta.subjectToThresholding; other = other || !!meta.dataLossFromOtherRow;
-    (res.rows || []).forEach(r => rows.push([
-      ...r.dimensionValues.map((v, i) => (i ? v.value : v.value.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3'))),
-      ...r.metricValues.map(v => Number(v.value)),
-    ]));
+    (res.rows || []).forEach(r => {
+      const dims = r.dimensionValues.map(v => v.value);
+      dims[0] = dims[0].replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3');
+      tab.dims.forEach((d, i) => {
+        if (d[1].startsWith('customEvent:') && dims[i] === '(not set)' && dims[0] < MAPPED_FROM) dims[i] = `Not recorded (before ${MAPPED_FROM})`;
+      });
+      rows.push([...dims, ...r.metricValues.map(v => Number(v.value))]);
+    });
     total = res.rowCount || 0; offset += size;
   } while (offset < total);
   const from = Utilities.formatDate(new Date(Date.now() - WINDOW_DAYS * 864e5), zone || 'UTC', 'yyyy-MM-dd');
-  return { rows, zone, withheld, other, from };
+  return { rows: tab.count ? countOrders_(tab, rows) : rows, zone, withheld, other, from };
+}
+
+/** One row per day, product and currency: the ids become a count of different orders, the figures are added up. */
+function countOrders_(tab, rows) {
+  const n = tab.dims.length, groups = new Map();
+  rows.forEach(r => {
+    const key = JSON.stringify(r.slice(0, n));
+    if (!groups.has(key)) groups.set(key, { dims: r.slice(0, n), ids: new Set(), sums: tab.mets.map(() => 0) });
+    const g = groups.get(key);
+    g.ids.add(r[n]);
+    r.slice(n + 1).forEach((v, i) => { g.sums[i] += v; });
+  });
+  return [...groups.values()].map(g => [...g.dims, g.ids.size, ...g.sums.map(v => Math.round(v * 100) / 100)]);
 }
 
 /** Keeps rows dated before `from`, puts the fresh ones after them. */
 function write_(sheet, tab, fresh, from) {
-  const head = [...tab.dims, ...tab.mets].map(c => c[0]);
+  const head = [...tab.dims, ...(tab.count ? [tab.count] : []), ...tab.mets].map(c => c[0]);
   const old = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, head.length).getValues().filter(r => r[0] && String(r[0]) < from) : [];
   const rows = [head, ...old, ...fresh];
   sheet.clearContents();
   // Dimensions as plain text, so dates stay yyyy-mm-dd and nothing is read as a formula
   sheet.getRange(1, 1, rows.length, tab.dims.length).setNumberFormat('@');
+  sheet.getRange(1, tab.dims.length + 1, rows.length, head.length - tab.dims.length).setNumberFormat('General');
   sheet.getRange(1, 1, rows.length, head.length).setValues(rows);
   sheet.setFrozenRows(1);
 }

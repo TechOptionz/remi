@@ -68,7 +68,13 @@ const nextConfig = {
     ];
   },
   async headers() {
-    return [{ source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] }];
+    // The pages in UNTRACKED (src/lib/analytics.ts) carry an order id, key or email in their address: the next page (and
+    // so Google Analytics) may be told only that the visitor came from this site, never the full address
+    const referrer = [{ key: 'Referrer-Policy', value: 'strict-origin' }];
+    return [
+      { source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
+      ...['/stats/:path*', '/admin/:path*', '/weekly-teaching/:path*', '/books/thank-you', '/products/thank-you'].map(source => ({ source, headers: referrer })),
+    ];
   },
 };
 export default nextConfig;
