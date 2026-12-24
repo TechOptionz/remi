@@ -1,6 +1,7 @@
 // Where Stripe returns a program buyer after paying (/products/thank-you?session_id=…): confirms the order and gives the
 // access link straight away (or says it is on its way); the same arrives by email from the webhook. Private: noindex,
-// out of the sitemap. See lib/product-sales.ts.
+// out of the sitemap. Anyone holding the address can open it, so it never shows the buyer's name or email.
+// See lib/product-sales.ts.
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { productBySlug, productHref } from '@/content/products';
@@ -29,10 +30,9 @@ export default async function ProductThankYouPage({ searchParams }: { searchPara
     );
   }
 
-  const { session, product } = order;
+  const { product } = order;
   const image = imageOf(product.slug);
   const access = accessUrl();
-  const email = session.customer_details?.email;
   return (
     <main className="pr-page pr-page--burgundy pr-page--thankyou">
       <section className="pr-hero" aria-labelledby="ty-h">
@@ -47,9 +47,9 @@ export default async function ProductThankYouPage({ searchParams }: { searchPara
             {access
               ? <>
                 <p className="pr-thankyou-btns"><a href={access} className="hm-btn">Sign in and start</a></p>
-                <p>If this is your first program with Remi, look for an email from Remi’s online school to set your password, then sign in. {email ? <>We’ve also emailed this link to <strong>{email}</strong>, so you can come back to it.</> : 'We’ve also emailed you this link, so you can come back to it.'}</p>
+                <p>If this is your first program with Remi, look for an email from Remi’s online school to set your password, then sign in. We’ve also emailed you this link, so you can come back to it.</p>
               </>
-              : <p>Your access details are on their way{email ? <> to <strong>{email}</strong></> : null} (within one business day). If they haven’t arrived, <Link href="/#contact">get in touch</Link>.</p>}
+              : <p>Your access details are on their way to your inbox (within one business day). If they haven’t arrived, <Link href="/#contact">get in touch</Link>.</p>}
             <p className="pr-fine">Your receipt comes from Stripe.</p>
           </div>
         </div>

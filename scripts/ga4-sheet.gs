@@ -20,6 +20,11 @@ const PROPERTY_ID = '567520378'; // numbers only; the property reports in Melbou
 const TIMEZONE = 'Australia/Melbourne'; // the property's; also used for the daily refresh and the workbook
 const FIRST_DAY = '2026-12-07';    // the Google tag went live at about 1:20am that day; nothing was tracked before
 const MAPPED_FROM = '2026-12-22';  // first full day of lead_kind, lead_topic and checkout_product
+// Our own test activity that reached the live property: listed in Status, left in the rows
+const TEST_ACTIVITY = [
+  ['2026-12-22', 'One stray engagement event on /books. No signup or sale.', 'May have caused the extra unassigned session first shown for this day; it cleared when GA4 settled.'],
+  ['2026-12-23', 'One newsletter submission (Let Truth Lead) and one view of /about-remi, about 11:55pm. NOT A SUBSCRIBER: leave it out of signup totals.', 'Real newsletter signups that day = the newsletter figure in Form submissions minus 1. Also counted in that day\'s visitors, sessions and views.'],
+];
 const WINDOW_DAYS = 30;
 const REFRESH_HOUR = 6;            // Melbourne time
 const CURRENCY = 'AUD';
@@ -110,6 +115,7 @@ function refresh() {
     ['Coverage', `${FIRST_DAY} to ${Utilities.formatDate(new Date(Date.now() - 864e5), zone || TIMEZONE, 'yyyy-MM-dd')}`, `Whole days, midnight to midnight. The last ${WINDOW_DAYS} are replaced on every run`],
     ['Note', `Tracking began during ${FIRST_DAY}, a part day. Earlier days were not tracked; they are not zero.`, ''],
     ['Note', `Form kind, offer and Buy-click product are complete from ${MAPPED_FROM}.`, 'Earlier events are counted but cannot be classified. Free program registrations before then count as waitlist.'],
+    ...TEST_ACTIVITY.map(([day, what, detail]) => [`Test activity ${day}`, what, detail]),
     ['Currency', CURRENCY, 'Amount paid, GST included'],
     ['Note', 'Do not add up Visitors across days or rows: one person can appear in several.', 'GA4 can take 24–48 hours to settle a day.'],
     ['Note', 'Visitors who block Google Analytics are missing, buyers included. Stripe is the record of revenue.', ''],

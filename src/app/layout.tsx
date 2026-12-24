@@ -1,6 +1,6 @@
 // Root layout: fonts, global styles and the chrome shared by every page (header, footer, chat).
 import type { Metadata } from 'next';
-import { Analytics } from '@vercel/analytics/next';
+import SiteAnalytics from '@/components/layout/SiteAnalytics';
 import 'lenis/dist/lenis.css';
 import '@/styles/index.css';
 import { DEFAULT_PALETTE, SITE, SITE_URL } from '@/content/site';
@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NewsletterPrompt />
         </SiteStateProvider>
         {GTM_ID && <CheckoutClicks />}
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

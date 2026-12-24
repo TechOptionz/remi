@@ -1,5 +1,6 @@
 // Where Stripe returns a buyer after paying (/books/thank-you?session_id=…): confirms the order and shows the download
 // buttons straight away; the same link arrives by email from the webhook. Private: noindex, out of the sitemap.
+// Anyone holding the address can open it, so it never shows the buyer's name or email.
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import DownloadButton from '@/components/books/DownloadButton';
@@ -34,7 +35,6 @@ export default async function ThankYouPage({ searchParams }: { searchParams: Pro
   // the email carries the link once fixed: say so rather than show an error.
   let dl: ReturnType<typeof downloadLinks> | null = null;
   try { dl = downloadLinks('', session, b); } catch (e) { console.error('Thank-you page could not sign download links', e); }
-  const email = session.customer_details?.email;
   return (
     <main className="pr-page pr-page--burgundy pr-page--thankyou">
       <section className="pr-hero" aria-labelledby="ty-h">
@@ -49,9 +49,9 @@ export default async function ThankYouPage({ searchParams }: { searchParams: Pro
             {dl
               ? <>
                 <p className="pr-thankyou-btns">{dl.links.map(l => <DownloadButton key={l.format} {...l} />)}</p>
-                <p>{email ? <>We’ve also emailed the link to <strong>{email}</strong>. </> : null}It works for {LINK_DAYS} days, until {dateOf(dl.expires)}.</p>
+                <p>We’ve also emailed you the link. It works for {LINK_DAYS} days, until {dateOf(dl.expires)}.</p>
               </>
-              : <p>Your payment went through. Your download link is on its way{email ? <> to <strong>{email}</strong></> : null}; if it hasn’t arrived within a few minutes, <Link href="/#contact">get in touch</Link>.</p>}
+              : <p>Your payment went through. Your download link is on its way to your inbox; if it hasn’t arrived within a few minutes, <Link href="/#contact">get in touch</Link>.</p>}
             <p className="pr-fine">{b.note} Your receipt comes from Stripe.</p>
           </div>
         </div>
