@@ -1,18 +1,17 @@
-// Private: "Was this helpful?" totals for every article, for the team. Open /stats?key=<STATS_KEY> (set STATS_KEY in
-// .env.local and in Vercel); without the right key the page 404s. Not in the sitemap, not indexed, rendered on request.
+// Private: "Was this helpful?" totals for every article, for the team. Open /stats: it asks for the team sign-in
+// (lib/admin-auth.ts) and comes back here. Not in the sitemap, not indexed, rendered on request.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { ARTICLES } from '@/content/articles';
 import { countingEnabled, countsForAll } from '@/lib/helpful';
-import { statsAccess } from '@/lib/admin-auth';
+import { isAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Reader stats — Remi Pearson', robots: { index: false, follow: false } };
 
-export default async function StatsPage({ searchParams }: { searchParams: Promise<{ key?: string }> }) {
-  const { key } = await searchParams;
-  if (!(await statsAccess(key))) notFound();
+export default async function StatsPage() {
+  if (!(await isAdmin())) redirect('/admin?next=/stats');
   const counts = await countsForAll(ARTICLES.map(a => a.slug));
   const rows = ARTICLES.map(a => {
     const c = counts[a.slug], total = c.yes + c.no;

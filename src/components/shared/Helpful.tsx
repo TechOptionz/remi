@@ -3,7 +3,7 @@
 // "Was this helpful?" — two buttons under an article. A vote is counted in Upstash Redis through /api/helpful (no
 // email, no name or address; one vote per connection per article per day) and remembered in this browser so it isn't
 // asked again. Once enough readers have said yes (SHOW_FROM in lib/helpful.ts) the article shows how many.
-// Team totals for every article: /stats (STATS_KEY).
+// Team totals for every article: /stats (team sign-in).
 import { useEffect, useState } from 'react';
 
 const key = (id: string) => `rp:helpful:${id}`;

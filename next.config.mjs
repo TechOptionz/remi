@@ -29,10 +29,14 @@ const policy = (img = []) => Object.entries({
   'form-action': ["'self'", 'https://checkout.stripe.com'],
   'frame-ancestors': ["'self'"], // no other site may show these pages in a frame (clickjacking)
   ...(process.env.VERCEL ? { 'upgrade-insecure-requests': [] } : {}),
+  // Anything the policy blocks is reported to src/app/api/csp-report/route.ts, which writes it to the server logs
+  'report-uri': ['/api/csp-report'],
+  'report-to': ['csp'],
 }).map(([k, v]) => [k, ...v.filter(Boolean)].join(' ')).join('; ');
 
 const SECURITY_HEADERS = [
   { key: 'Content-Security-Policy', value: policy() },
+  { key: 'Reporting-Endpoints', value: 'csp="/api/csp-report"' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

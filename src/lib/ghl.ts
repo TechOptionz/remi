@@ -4,6 +4,8 @@
 // Env: GHL_TOKEN (sub-account Private Integration token), GHL_LOCATION_ID; optional GHL_PIPELINE_ID + GHL_STAGE_ID.
 // Off (silently) until GHL_TOKEN and GHL_LOCATION_ID are set. Never throws: the lead has already reached the team.
 
+import { maskEmail } from '@/lib/guard';
+
 const API = 'https://services.leadconnectorhq.com';
 const VERSION = process.env.GHL_API_VERSION ?? 'v3';
 
@@ -49,7 +51,7 @@ export async function addToGhl(lead: GhlLead) {
       });
     }
   } catch (e) {
-    console.error('GoHighLevel sync failed', lead.email, e);
+    console.error('GoHighLevel sync failed', maskEmail(lead.email), e);
   }
 }
 
@@ -61,6 +63,6 @@ export async function tagGhl(email: string, add: string[], remove: string[]) {
     if (remove.length) await call(`/contacts/${contact.id}/tags`, { tags: remove }, 'DELETE');
     if (add.length) await call(`/contacts/${contact.id}/tags`, { tags: add });
   } catch (e) {
-    console.error('GoHighLevel tag update failed', email, e);
+    console.error('GoHighLevel tag update failed', maskEmail(email), e);
   }
 }

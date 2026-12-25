@@ -1,7 +1,7 @@
 // The optional "weekly teaching while you wait" choice on every program waitlist form (components/shared/WeeklyOptIn.tsx).
 // Separate from the Let Truth Lead newsletter: ticking it puts the person in the "Weekly teaching from Remi" segment /
 // topic only. Each yes and each unsubscribe is logged with the exact wording agreed to (lib/consent.ts); the team sees
-// the log at /stats/consent?key=<STATS_KEY>.
+// the log at /stats/consent (team sign-in).
 //
 // To change the wording, ADD a new version below and point WEEKLY_CONSENT at it. Never edit an old version's text:
 // records name the version they agreed to, and the log keeps the text itself too.

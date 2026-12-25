@@ -8,6 +8,7 @@ import { liveOnSale } from '@/lib/program-links';
 import { stripe } from '@/lib/book-sales';
 import { gaIds } from '@/lib/ga-purchase';
 import { gstRateId } from '@/lib/product-sales';
+import { attempt, ipOf } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -15,6 +16,9 @@ async function checkout(request: Request, slug: string) {
   const origin = new URL(request.url).origin;
   const product = productBySlug(slug);
   if (!product || !(await liveOnSale(slug))) return Response.redirect(`${origin}${product ? productHref(slug) : '/products'}`, 303);
+  // A flood of checkouts from one connection (100 in ten minutes: far more than a room of buyers) is sent back to the
+  // page instead of to Stripe, so the site's Stripe allowance cannot be used up by a script
+  if (!(await attempt('checkout', ipOf(request.headers), 100, 10 * 60))) return Response.redirect(`${origin}${productHref(slug)}`, 303);
 
   try {
     const taxRate = await gstRateId(PLUS_GST.has(slug) ? 'exclusive' : 'inclusive');

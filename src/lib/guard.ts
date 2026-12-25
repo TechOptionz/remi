@@ -3,7 +3,7 @@
 //    Without Redis, or when it cannot be reached, nothing is limited: a lead or a sale is never lost to a counter.
 //  - sameSecret: compares a key or password without leaking, through timing, how much of it was right.
 //  - sameOrigin: refuses a browser request sent from another website.
-//  - EMAIL, own: stricter input checks for what a visitor typed.
+//  - EMAIL, own: stricter input checks for what a visitor typed; maskEmail: addresses in the logs.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Redis } from '@upstash/redis';
 
@@ -38,9 +38,10 @@ export async function attempt(name: string, ip: string, max: number, seconds: nu
   }
 }
 
-/** True while this connection has had fewer than `max` tries (counts nothing). */
-export async function underLimit(name: string, ip: string, max: number) {
-  try { return Number((await redis()?.get(keyOf(name, ip))) ?? 0) < max; } catch { return true; }
+/** True the first time it is asked about `name` for this connection within `seconds`, false after that (and false
+ *  without Redis): for telling the team about something once, not on every repeat. */
+export async function once(name: string, ip: string, seconds: number) {
+  try { return (await redis()?.set(keyOf(name, ip), 1, { nx: true, ex: seconds })) === 'OK'; } catch { return false; }
 }
 
 export async function clearAttempts(name: string, ip: string) {
@@ -73,6 +74,9 @@ export function sameOrigin(request: Request) {
 
 /** One address, with none of the characters that could add a second recipient or a display name to an email. */
 export const EMAIL = /^[^\s@,;:<>()[\]"\\]+@[^\s@,;:<>()[\]"\\]+\.[^\s@,;:<>()[\]"\\]+$/;
+
+/** An address as it may appear in the server logs: enough to recognise, not enough to read (j***@example.com). */
+export const maskEmail = (email: string) => email.replace(/^(.)[^@]*/, '$1***');
 
 /** A table's own entry for a key a visitor supplied: never something inherited, such as "constructor". */
 export const own = <T>(table: Record<string, T>, key: string | undefined): T | undefined =>

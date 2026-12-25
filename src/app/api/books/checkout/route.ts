@@ -2,6 +2,7 @@
 // the price its page shows, then Stripe returns the buyer to /books/thank-you. See lib/book-sales.ts.
 import { amountOf, bookBySlug, onSale, stripe } from '@/lib/book-sales';
 import { gaIds } from '@/lib/ga-purchase';
+import { attempt, ipOf } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -10,6 +11,9 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const b = bookBySlug(String(form?.get('book') ?? ''));
   if (!b || !onSale(b)) return Response.redirect(`${origin}/books`, 303);
+  // A flood of checkouts from one connection (100 in ten minutes: far more than a room of buyers) is sent back to the
+  // page instead of to Stripe, so the site's Stripe allowance cannot be used up by a script
+  if (!(await attempt('checkout', ipOf(request.headers), 100, 10 * 60))) return Response.redirect(`${origin}/books/${b.slug}`, 303);
 
   try {
     const session = await stripe().checkout.sessions.create({

@@ -70,8 +70,7 @@ All of them are listed and explained in `.env.example`. Set them in `.env.local`
 | --- | --- |
 | Forms, notifications, auto-replies, mailing segments (Resend) | `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_TO`, optional `RESEND_SEGMENT_ID*` |
 | "Was this helpful?" votes, consent log, admin links (Upstash Redis) | `KV_REST_API_URL`, `KV_REST_API_TOKEN` |
-| Private stats pages (`/stats?key=…`) | `STATS_KEY` |
-| Admin screen (`/admin`) | `ADMIN_PASSWORD` |
+| Team sign-in for `/admin`, `/stats` and `/stats/consent` | `ADMIN_PASSWORD`, `STATS_KEY` (signs the session) |
 | Ebook and program sales (Stripe) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
 | Ebook downloads (Vercel Blob) | `BOOKS_DOWNLOAD_SECRET`, `BLOB_READ_WRITE_TOKEN` |
 | Google tag: Tag Manager + GA4 (on by itself on the live site) | optional `NEXT_PUBLIC_GTM_ID` to load it locally or on previews |
@@ -91,9 +90,11 @@ stripe listen --forward-to localhost:3000/api/books/webhook
 
 These pages are noindex and kept out of the sitemap:
 
-- `/stats?key=<STATS_KEY>`: "Was this helpful?" totals per article
-- `/stats/consent?key=<STATS_KEY>`: weekly-teaching consent records (CSV at `/api/consent?key=<STATS_KEY>`)
-- `/admin`: links Thinkific courses to product pages and turns sales on or off
+- `/admin`: the team sign-in; links Thinkific courses to product pages, turns sales on or off, re-sends a buyer's email
+- `/stats`: "Was this helpful?" totals per article
+- `/stats/consent`: weekly-teaching consent records (CSV at `/api/consent`)
+
+All three need the sign-in at `/admin` (the stats pages no longer open with a key in their address).
 
 ## Deployment
 
