@@ -32,7 +32,8 @@ export type SegmentId = (typeof SEGMENTS)[number]['id'];
 
 export type Product = {
   slug: string; title: string; text: string; category: CategoryId; tone: Tone;
-  price?: string;                             // 'AUD $29', or FREE for the free introductions
+  price?: string;                             // 'AUD $29', or FREE for the free introductions: what the buyer pays, as shown everywhere
+  net?: string;                               // only for a price Checkout adds GST to (plusGst below): the figure before GST
   level?: Level;
   kicker?: string; bundle?: boolean; cta?: string; also?: CategoryId[];
   includes?: string[];                        // bundle: the slugs of the programs it contains
@@ -40,6 +41,10 @@ export type Product = {
 };
 
 export const FREE = 'Free';
+/** A program priced before GST ("$79 + GST"): Stripe Checkout is given `net` and adds 10% GST on top (content/checkout.ts),
+ *  and `price`, which every card, page and buy button shows, is the total the buyer pays, so the site and the
+ *  checkout always agree (Remi, Dec 2026: the cards and the button had said $79 where Checkout charged $86.90). */
+const plusGst = (net: number) => ({ net: `AUD $${net}`, price: `AUD $${(net * 1.1).toFixed(2)} including GST, one payment` });
 const P = (p: Product) => p;
 export const PRODUCTS: Product[] = [
   // Personal change & emotional work
@@ -93,7 +98,7 @@ export const PRODUCTS: Product[] = [
     includes: ['from-practice-to-enterprise', 'core-improve-innovate', 'trust-that-holds'] }),
   // Go further: the fuller recorded programs
   P({ slug: 'untriggerable', title: 'Untriggerable', text: 'Emotional integration, Points of Departure and applying the process to real situations.', category: 'further', tone: 'burgundy', price: 'AUD $197 or 4 payments of $59', kicker: 'The complete recorded training', cta: 'Explore Untriggerable' }),
-  P({ slug: 'critical-alignment-model-for-leaders', title: 'Critical Alignment Model for Leaders', text: 'A practical framework for assessing what’s happening, comparing it with what excellence would look like, and deciding where to intervene.', category: 'further', tone: 'navy', price: 'AUD $79', level: 'Advanced', cta: 'Explore CAM for leaders', also: ['leadership'] }),
+  P({ slug: 'critical-alignment-model-for-leaders', title: 'Critical Alignment Model for Leaders', text: 'A practical framework for assessing what’s happening, comparing it with what excellence would look like, and deciding where to intervene.', category: 'further', tone: 'navy', ...plusGst(79), level: 'Advanced', cta: 'Explore CAM for leaders', also: ['leadership'] }),
 ];
 
 export const productBySlug = (slug: string) => PRODUCTS.find(p => p.slug === slug);

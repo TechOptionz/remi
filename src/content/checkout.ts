@@ -59,14 +59,18 @@ export const THINKIFIC_COURSES: Record<string, number> = {
   'core-improve-innovate': 3572984,
 };
 
-/** Programs whose price is shown before GST ("$79 AUD + GST"): Checkout adds 10% GST on top. Every other price
- *  already includes GST, and Checkout shows the GST inside it on the receipt. */
-export const PLUS_GST = new Set(['critical-alignment-model-for-leaders', 'ultimate-influence-foundations']);
+/** Programs priced before GST: Checkout adds 10% GST on top of the amount below. Every other price already includes
+ *  GST, and Checkout shows the GST inside it on the receipt. A product with a `net` figure (plusGst in
+ *  content/products.ts: Critical Alignment Model for Leaders, $79 + $7.90 GST) shows the total everywhere, "AUD $86.90
+ *  including GST, one payment"; Ultimate Influence Foundations (not on sale yet) still shows its deck's "$79 + GST". */
+export const PLUS_GST = new Set([...PRODUCTS.filter(p => p.net).map(p => p.slug), 'ultimate-influence-foundations']);
 
-/** The price in cents before any added GST: the first figure the page shows ("AUD $1,997 including GST" → 199700;
- *  "AUD $197 or 4 payments of $59" → 19700, the one-payment price). 0 for a free program. */
+/** The amount in cents that Checkout is given: the figure before GST for a PLUS_GST program (its `net`), otherwise
+ *  the first figure the page shows ("AUD $1,997 including GST" → 199700; "AUD $197 or 4 payments of $59" → 19700, the
+ *  one-payment price). 0 for a free program. */
 export function amountOf(p: Product) {
-  const m = p.price && p.price !== FREE ? p.price.match(/\$\s*([\d,]+(?:\.\d+)?)/) : null;
+  const shown = p.net ?? p.price;
+  const m = shown && p.price !== FREE ? shown.match(/\$\s*([\d,]+(?:\.\d+)?)/) : null;
   return m ? Math.round(parseFloat(m[1].replace(/,/g, '')) * 100) : 0;
 }
 
