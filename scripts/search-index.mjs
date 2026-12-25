@@ -1,13 +1,14 @@
-// Builds the site search index from the prerendered pages in .next/server/app (runs after `next build`, see package.json).
+// Builds the site search index from the prerendered pages (runs after `next build`, see package.json; where the build
+// leaves them: built-pages.mjs).
 // Every page's <main> is split at its h1–h3 headings; each heading becomes one searchable entry that links
 // to the heading's own id, or to the nearest section around it that has one. Nothing to maintain by hand:
 // new pages and sections are picked up on the next build.
 // Output: public/search-index.json (git-ignored; deployed with the build, and lets `npm run dev` search too).
-import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { parse } from 'node-html-parser';
+import { builtFiles } from './built-pages.mjs';
 
-const OUT = join('.next', 'server', 'app');
 const SKIP_FILES = new Set(['404.html', '_not-found.html']);
 const SKIP_DIRS = new Set(['_next', 'assets', '_not-found']);
 // Controls, breadcrumbs and decoration carry no content worth finding
@@ -17,21 +18,17 @@ const HEADINGS = new Set(['h1', 'h2', 'h3']);
 const isChrome = el => el.id === 'mobile-nav' || el.classList.contains('site-header') || el.tagName === 'FOOTER';
 const MAX_TEXT = 3000;
 
-async function htmlFiles(dir) {
-  const files = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) files.push(...await htmlFiles(path)); }
-    else if (entry.name.endsWith('.html') && !SKIP_FILES.has(entry.name)) files.push(path);
-  }
-  return files;
+/** The prerendered pages as [route-relative name, file], e.g. ["articles/<slug>.html", …]. */
+async function htmlFiles() {
+  return [...await builtFiles()].filter(([name]) => {
+    const parts = name.split('/');
+    const file = parts.pop();
+    return file.endsWith('.html') && !SKIP_FILES.has(file) && !parts.some(dir => SKIP_DIRS.has(dir));
+  });
 }
 
 const clean = s => s.replace(/\s+/g, ' ').trim();
-const toUrl = file => {
-  const route = relative(OUT, file).split(sep).join('/').replace(/(^|\/)index\.html$/, '').replace(/\.html$/, '');
-  return '/' + route;
-};
+const toUrl = name => '/' + name.replace(/(^|\/)index\.html$/, '').replace(/\.html$/, '');
 
 /** The id to link to for a heading: its own, else the closest ancestor's inside the page content. */
 function anchorFor(el) {
@@ -86,18 +83,20 @@ function indexPage(html, url) {
     });
 }
 
-const files = await htmlFiles(OUT);
+const files = await htmlFiles();
 const index = [];
 // Pages that ask search engines to stay away (confirmation pages such as /programs/the-shift/thank-you) stay out of
 // the site's own search too.
 const NOINDEX = /<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i;
 let pages = 0;
-for (const file of files.sort()) {
+for (const [name, file] of files.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
   const html = await readFile(file, 'utf8');
   if (NOINDEX.test(html)) continue;
   pages++;
-  index.push(...indexPage(html, toUrl(file)));
+  index.push(...indexPage(html, toUrl(name)));
 }
+// An empty index would deploy a search (and a chat) that finds nothing: stop the build instead
+if (!index.length) throw new Error('Search index: no prerendered pages found in .next/server — run `next build` first (see scripts/built-pages.mjs)');
 
 const json = JSON.stringify(index);
 await writeFile(join('public', 'search-index.json'), json);

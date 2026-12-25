@@ -27,11 +27,11 @@ The site runs without any environment variables. Forms, checkout, CRM sync and t
 | `npm run build` | Production build, then writes the search index and `public/llms.txt`. **Must pass before committing.** |
 | `npm run start` | Serves the production build |
 | `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
-| `npm run search-index` | Rebuilds only `public/search-index.json` from `.next/server/app` |
+| `npm run search-index` | Rebuilds only `public/search-index.json` from the built pages |
 | `npm run llms` | Rebuilds only `public/llms.txt` from the built sitemap |
 | `npm run upload-books -- <folder>` | Uploads the ebook files to private Vercel Blob (reads `.env.local`) |
 
-`public/search-index.json` and `public/llms.txt` are generated and git-ignored. Run `npm run build` once if site search is empty in `npm run dev`.
+`public/search-index.json` and `public/llms.txt` are generated and git-ignored. On Vercel the site is built twice (`scripts/build.mjs`): Vercel copies `public/` during the first build, before these two files exist. Run `npm run build` once if site search is empty in `npm run dev`.
 
 ## Project layout
 

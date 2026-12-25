@@ -3,11 +3,10 @@
 // maintain by hand: pages added to or held back from the sitemap follow on the next build.
 // Output: public/llms.txt (git-ignored; deployed with the build, and served by `npm run dev` once built).
 import { readFile, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'node-html-parser';
+import { builtFiles } from './built-pages.mjs';
 
-const OUT = join('.next', 'server', 'app');
 const SUFFIX = /\s+—\s+Remi Pearson$/;
 
 // The main pages, in the order a newcomer would want them; anything else falls into a section by its address and is
@@ -23,16 +22,18 @@ const SECTIONS = [
   { title: 'Optional', test: () => true },
 ];
 
-const sitemapFile = join(OUT, 'sitemap.xml.body');
-if (!existsSync(sitemapFile)) throw new Error(`llms.txt: ${sitemapFile} not found — run \`next build\` first`);
+// What the build prerendered, by route (built-pages.mjs: the folder differs between a local build and Vercel's)
+const built = await builtFiles();
+const sitemapFile = built.get('sitemap.xml.body');
+if (!sitemapFile) throw new Error('llms.txt: the built sitemap.xml was not found in .next/server — run `next build` first (see scripts/built-pages.mjs)');
 const urls = [...(await readFile(sitemapFile, 'utf8')).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].trim());
 const site = new URL(urls[0]).origin;
 
 const clean = s => s.replace(/\s+/g, ' ').trim();
 async function describe(url) {
   const path = new URL(url).pathname.replace(/\/$/, '') || '/';
-  const file = join(OUT, path === '/' ? 'index.html' : `${path.slice(1)}.html`);
-  const root = existsSync(file) ? parse(await readFile(file, 'utf8')) : null;
+  const file = built.get(path === '/' ? 'index.html' : `${path.slice(1)}.html`);
+  const root = file ? parse(await readFile(file, 'utf8')) : null;
   const title = clean(root?.querySelector('title')?.text ?? path).replace(SUFFIX, '');
   const description = clean(root?.querySelector('meta[name="description"]')?.getAttribute('content') ?? '');
   return { path, url, title: path === '/' ? 'Home' : title, description, root, html: (root?.querySelector('main') ?? root)?.toString() ?? '' };
