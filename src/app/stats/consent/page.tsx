@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { WEEKLY_CONSENT_VERSIONS, WEEKLY_UNSUBSCRIBE_PATH } from '@/content/consent';
 import { SITE_URL } from '@/content/site';
 import { consentLog, consentStoreEnabled, currentChoices, type ConsentEvent } from '@/lib/consent';
+import { statsAccess } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Weekly teaching consent — Remi Pearson', robots: { index: false, follow: false } };
@@ -13,7 +14,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { timeZone: 
 
 export default async function ConsentPage({ searchParams }: { searchParams: Promise<{ key?: string }> }) {
   const { key } = await searchParams;
-  if (!process.env.STATS_KEY || key !== process.env.STATS_KEY) notFound();
+  if (!key || !(await statsAccess(key))) notFound();
   const log = await consentLog();
   const current = currentChoices(log);
   // For each person, the yes that their current choice rests on (the newest opt-in)

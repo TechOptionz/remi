@@ -9,7 +9,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { PRODUCTS, FREE, productBySlug, productHref } from '@/content/products';
 import { amountOf } from '@/content/checkout';
 import { LINKS_TAG, linkOf, linksReady, liveCoursesOf, liveFree, liveOnSale, recentChanges, saveLink } from '@/lib/program-links';
-import { adminReady, isAdmin, signIn } from '@/lib/admin-auth';
+import { adminReady, isAdmin, signIn, signOut, SIGN_IN_ERRORS, type SignInError } from '@/lib/admin-auth';
 import { listCourses, thinkificReady, type SchoolCourse } from '@/lib/thinkific';
 
 export const dynamic = 'force-dynamic';
@@ -204,6 +204,10 @@ export default async function ProgramLinksPage({ searchParams }: { searchParams:
             </ul>
           </>
         )}
+
+        <form action={leave} className="adm-signout">
+          <button type="submit">Sign out</button>
+        </form>
       </section>
     </main>
   );
@@ -211,8 +215,14 @@ export default async function ProgramLinksPage({ searchParams }: { searchParams:
 
 async function enter(form: FormData) {
   'use server';
-  const err = await signIn(String(form.get('pin') ?? ''));
-  redirect(err ? `/admin?error=${encodeURIComponent(err)}` : '/admin');
+  const err = await signIn(String(form.get('pin') ?? '').slice(0, 200));
+  redirect(err ? `/admin?error=${err}` : '/admin');
+}
+
+async function leave() {
+  'use server';
+  await signOut();
+  redirect('/admin');
 }
 
 /** The sign-in screen: one password. */
@@ -227,7 +237,7 @@ function SignIn({ error, ready }: { error?: string; ready: boolean }) {
             <label htmlFor="adm-password">Enter your password</label>
             <input id="adm-password" name="pin" type="password" autoComplete="current-password" required autoFocus />
             <button type="submit" className="pr-btn">Sign in</button>
-            {error && <p className="form-error" role="alert">{error}</p>}
+            {error && Object.hasOwn(SIGN_IN_ERRORS, error) && <p className="form-error" role="alert">{SIGN_IN_ERRORS[error as SignInError]}</p>}
           </form>
         ) : <p className="form-error">Sign-in is not set up: add ADMIN_PASSWORD to this server’s settings.</p>}
       </section>

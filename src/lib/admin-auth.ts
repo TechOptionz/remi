@@ -1,10 +1,12 @@
 // Sign-in for the private admin screens (/admin/…): a password (ADMIN_PASSWORD, or the older ADMIN_PIN) entered on a
 // sign-in screen, remembered for 7 days in an http-only cookie that holds a signature of the password (so changing it
-// signs everyone out). A connection gets 5 wrong tries per 15 minutes (Redis), then waits.
+// signs everyone out). A connection gets 5 tries per 15 minutes (lib/guard.ts), then waits.
+// Also the key check for the team's key-in-the-address pages and files (/stats, /stats/consent, /api/consent,
+// /api/books/resend): statsAccess.
 // Server only.
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
-import { Redis } from '@upstash/redis';
+import { attempt, clearAttempts, ipOf, sameSecret, underLimit } from '@/lib/guard';
 
 const COOKIE = 'remi_admin';
 const MAX_TRIES = 5;
@@ -14,42 +16,44 @@ const pin = () => (process.env.ADMIN_PASSWORD ?? process.env.ADMIN_PIN ?? '').tr
 export const adminReady = () => pin().length >= 4;
 
 const sign = () => createHmac('sha256', `${process.env.STATS_KEY ?? ''}:admin`).update(pin()).digest('hex');
-const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export async function isAdmin() {
   if (!adminReady()) return false;
-  const v = (await cookies()).get(COOKIE)?.value ?? '';
-  return same(v, sign());
+  return sameSecret((await cookies()).get(COOKIE)?.value, sign());
 }
 
-let client: Redis | null | undefined;
-function redis() {
-  if (client !== undefined) return client;
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  client = url && token ? new Redis({ url, token }) : null;
-  return client;
-}
-async function ip() {
-  const h = await headers();
-  return (h.get('x-forwarded-for')?.split(',')[0] ?? h.get('x-real-ip') ?? 'local').trim();
-}
+/** Why a sign-in failed, as the code the sign-in screen is sent back with (its wording: SIGN_IN_ERRORS). */
+export type SignInError = 'wrong' | 'locked' | 'setup';
+export const SIGN_IN_ERRORS: Record<SignInError, string> = {
+  wrong: 'That password is not right.',
+  locked: 'Too many wrong tries. Please wait 15 minutes.',
+  setup: 'Sign-in is not set up on this server (ADMIN_PASSWORD).',
+};
 
-/** Checks the code; on success sets the cookie. Returns null or an error message. */
-export async function signIn(code: string): Promise<string | null> {
-  if (!adminReady()) return 'Sign-in is not set up on this server (ADMIN_PASSWORD).';
-  const r = redis();
-  const key = `admin:fails:${await ip()}`;
-  if (r && Number(await r.get(key)) >= MAX_TRIES) return 'Too many wrong tries. Please wait 15 minutes.';
-  if (!same(code, pin())) {
-    if (r) { await r.incr(key); await r.expire(key, WINDOW); }
-    return 'That password is not right.';
-  }
-  if (r) await r.del(key);
+/** Checks the password; on success sets the cookie. Returns null or why it failed. Every try is counted before the
+ *  password is looked at, so many guesses sent at once still get only MAX_TRIES between them. */
+export async function signIn(code: string): Promise<SignInError | null> {
+  if (!adminReady()) return 'setup';
+  const ip = ipOf(await headers());
+  if (!(await attempt('admin', ip, MAX_TRIES, WINDOW))) return 'locked';
+  if (!sameSecret(code, pin())) return 'wrong';
+  await clearAttempts('admin', ip);
   (await cookies()).set(COOKIE, sign(), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/admin', maxAge: 7 * 24 * 3600 });
   return null;
 }
 
 export async function signOut() {
   (await cookies()).delete({ name: COOKIE, path: '/admin' });
+}
+
+/** True when `key` is the team's STATS_KEY. A connection that sends 10 wrong keys in 15 minutes is refused (as if the
+ *  page did not exist) until they run out, so the key cannot be found by trying. */
+export async function statsAccess(key: string | null | undefined) {
+  const secret = process.env.STATS_KEY;
+  if (!secret || !key) return false;
+  const ip = ipOf(await headers());
+  if (!(await underLimit('stats-key', ip, 10))) return false;
+  if (sameSecret(key, secret)) return true;
+  await attempt('stats-key', ip, 10, WINDOW);
+  return false;
 }

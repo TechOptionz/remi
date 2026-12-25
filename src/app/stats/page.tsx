@@ -5,13 +5,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ARTICLES } from '@/content/articles';
 import { countingEnabled, countsForAll } from '@/lib/helpful';
+import { statsAccess } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Reader stats — Remi Pearson', robots: { index: false, follow: false } };
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ key?: string }> }) {
   const { key } = await searchParams;
-  if (!process.env.STATS_KEY || key !== process.env.STATS_KEY) notFound();
+  if (!(await statsAccess(key))) notFound();
   const counts = await countsForAll(ARTICLES.map(a => a.slug));
   const rows = ARTICLES.map(a => {
     const c = counts[a.slug], total = c.yes + c.no;

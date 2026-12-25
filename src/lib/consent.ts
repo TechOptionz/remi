@@ -42,7 +42,7 @@ function redis() {
 export const consentStoreEnabled = () => !!redis();
 
 export const wordingOf = (version?: string) =>
-  (version && WEEKLY_CONSENT_VERSIONS[version]) ? { version, wording: WEEKLY_CONSENT_VERSIONS[version] } : { version: WEEKLY_CONSENT.version, wording: WEEKLY_CONSENT.text };
+  (version && Object.hasOwn(WEEKLY_CONSENT_VERSIONS, version)) ? { version, wording: WEEKLY_CONSENT_VERSIONS[version] } : { version: WEEKLY_CONSENT.version, wording: WEEKLY_CONSENT.text };
 
 async function writeEvent(e: ConsentEvent) {
   const r = redis();
@@ -140,7 +140,13 @@ export async function recordOptOut(rawEmail: string, source: ConsentEvent['sourc
   return event;
 }
 
-const csvCell = (v: unknown) => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// Names, pages and addresses come from what visitors typed. A cell that starts like a formula (= + - @) would be run by
+// Excel or Sheets when the team opens the file, so it gets a leading apostrophe and stays text.
+const csvCell = (v: unknown) => {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
 export function toCsv(log: ConsentEvent[]) {
   const cols: (keyof ConsentEvent)[] = ['at', 'email', 'name', 'action', 'source', 'form', 'page', 'url', 'version', 'wording'];
   return [cols.join(','), ...log.map(e => cols.map(c => csvCell(e[c])).join(','))].join('\r\n');

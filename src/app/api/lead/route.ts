@@ -9,6 +9,7 @@ import { recordOptIn, wordingOf, WEEKLY_TAG } from '@/lib/consent';
 import { productBySlug, type Product } from '@/content/products';
 import { enrolAllowed, liveFree } from '@/lib/program-links';
 import { enrolFree } from '@/lib/product-sales';
+import { attempt, EMAIL, ipOf, own, sameOrigin } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -42,7 +43,7 @@ function topicOf(type: Kind, d: Record<string, string>) {
     case 'enquiry': return [d.interest, d.about].filter(Boolean).join(': ') || page;
     case 'invitation': return d.invitation || page;
     case 'waitlist': return d.product; // Rebel Yell's own form names no product: its subject already says Rebel Yell
-    case 'newsletter': return (d.segment && `${SEGMENT_NAMES[d.segment]} list`) || d.topic || page;
+    case 'newsletter': return (d.segment && `${own(SEGMENT_NAMES, d.segment)} list`) || d.topic || page;
     case 'feedback': return [d.about || page, d.helpful && `Helpful: ${d.helpful}`].filter(Boolean).join(' — ');
   }
 }
@@ -58,7 +59,7 @@ const LABELS: Record<string, string> = {
   explore: 'What to explore', fit: 'Why the right fit', stuck: 'Where the organisation is stuck', attempted: 'Already attempted',
   who: 'Who needs to be involved', about: 'About', helpful: 'Was it helpful?', message: 'Question or feedback', segment: 'List', page: 'Sent from', url: 'Page address',
 };
-const label = (key: string) => LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
+const label = (key: string) => own(LABELS, key) ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
@@ -84,7 +85,7 @@ const segmentIds = new Map<string, string>(); // name → id, kept while the fun
 async function segmentId(resend: Resend, key: string) {
   const pinned = process.env[`RESEND_SEGMENT_ID_${key.toUpperCase().replace(/-/g, '_')}`];
   if (pinned) return pinned;
-  const name = LISTS[key] ?? key; // a free program's own list is passed by its name
+  const name = own(LISTS, key) ?? key; // a free program's own list is passed by its name
   if (!segmentIds.has(name)) {
     const { data } = await resend.segments.list({ limit: 100 });
     for (const s of data?.data ?? []) segmentIds.set(s.name, s.id);
@@ -96,7 +97,6 @@ async function segmentId(resend: Resend, key: string) {
   }
   return segmentIds.get(name);
 }
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const json = (body: object, status = 200) => Response.json(body, { status });
 
@@ -108,7 +108,7 @@ async function humanCheck(token: unknown, request: Request) {
   try {
     const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
-      body: new URLSearchParams({ secret, response: token, remoteip: request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '' }),
+      body: new URLSearchParams({ secret, response: token, remoteip: ipOf(request.headers) }),
     });
     const result = (await res.json()) as { success?: boolean; 'error-codes'?: string[] };
     if (!result.success) console.error('Turnstile rejected a form', result['error-codes']);
@@ -119,7 +119,15 @@ async function humanCheck(token: unknown, request: Request) {
   }
 }
 
+// A field's name as a form may send it: letters, digits and underscores
+const FIELD = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+// The auto-reply greets by first name only when it reads as a name, so the reply cannot carry a visitor's own text
+// (a web address, say) to somebody else's inbox
+const FIRST_NAME = /^[\p{L}\p{M}'’-]{1,40}$/u;
+
 export async function POST(request: Request) {
+  // Only this site's own pages submit here
+  if (!sameOrigin(request)) return json({ error: 'Invalid request.' }, 403);
   let payload: unknown;
   try { payload = await request.json(); } catch { return json({ error: 'Invalid request.' }, 400); }
 
@@ -128,9 +136,9 @@ export async function POST(request: Request) {
   if (!(await humanCheck(token, request))) return json({ error: 'We could not confirm you are not a robot. Please refresh the page and try again.' }, 403);
 
   // Plain text values only, trimmed and capped
-  const data: Record<string, string> = {};
+  const data: Record<string, string> = Object.create(null);
   for (const [key, value] of Object.entries(fields).slice(0, 30)) {
-    if (typeof value === 'string' && value.trim()) data[key.slice(0, 40)] = value.trim().slice(0, 5000);
+    if (FIELD.test(key) && typeof value === 'string' && value.trim()) data[key] = value.trim().slice(0, 5000);
   }
   // Hidden field only a bot fills in: pretend it went through and send nothing
   if (data.fax) return json({ ok: true });
@@ -151,6 +159,11 @@ export async function POST(request: Request) {
   const anonymous = kind === 'feedback' && !email;
   if (!anonymous && (!EMAIL.test(email) || email.length > 254)) return json({ error: 'Please enter a valid email address.' }, 400);
   if (kind === 'feedback' && !data.helpful && !data.message) return json({ error: 'Please write your question or feedback.' }, 400);
+  // Enquiries and invitations send a reply to the address given, which need not be the sender's own: a connection gets
+  // ten an hour, so the form cannot be used to post mail to strangers in bulk
+  if ((kind === 'enquiry' || kind === 'invitation') && !(await attempt('lead-reply', ipOf(request.headers), 10, 60 * 60))) {
+    return json({ error: 'That’s a lot of messages from one connection. Please try again in an hour.' }, 429);
+  }
 
   const { RESEND_API_KEY, RESEND_FROM, RESEND_TO, RESEND_SEGMENT_ID } = process.env;
   if (!RESEND_API_KEY || !RESEND_FROM || !RESEND_TO) {
@@ -167,8 +180,7 @@ export async function POST(request: Request) {
   if (type === 'waitlist' && enrolSlug) {
     const program = productBySlug(enrolSlug);
     if (!program || !(await liveFree(program.slug))) return json({ error: 'Registration for this program isn’t open just now. Please try again later.' }, 409);
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
-    if (!(await enrolAllowed(ip))) return json({ error: 'That’s a lot of registrations from one connection. Please try again in an hour.' }, 429);
+    if (!(await enrolAllowed(ipOf(request.headers)))) return json({ error: 'That’s a lot of registrations from one connection. Please try again in an hour.' }, 429);
     try {
       const student = await enrolFree(program, email, data.firstName ?? data.name);
       data.access = `Enrolled in Thinkific (${student.isNew ? 'new student, welcome email sent' : 'existing student'})`;
@@ -206,12 +218,12 @@ export async function POST(request: Request) {
   const rebelYell = type === 'waitlist' && !data.product;
   // A form with a marketing choice (marketing = "Yes" / "No") left unticked joins only its product's own segment
   // A free program's registration has its own list, by name; it joins the others only on an explicit Yes
-  const own = free ? `Free program — ${free.title}` : data.product && PRODUCT_LISTS[data.product];
-  const ownListOnly = type === 'waitlist' && !!own && (free ? data.marketing !== 'Yes' : data.marketing === 'No');
+  const ownList = free ? `Free program — ${free.title}` : own(PRODUCT_LISTS, data.product);
+  const ownListOnly = type === 'waitlist' && !!ownList && (free ? data.marketing !== 'Yes' : data.marketing === 'No');
   const keys = type === 'invitation' ? ['invitation']
     : rebelYell ? ['rebel-yell']
-    : ownListOnly ? [own]
-    : type === 'newsletter' || type === 'waitlist' ? [data.segment, own] : [];
+    : ownListOnly ? [ownList]
+    : type === 'newsletter' || type === 'waitlist' ? [data.segment, ownList] : [];
   const generalList = !(type === 'invitation' || rebelYell || ownListOnly);
   const [firstName, ...rest] = oneLine(data.firstName ?? data.name ?? '').split(' ');
   const lastName = (!data.firstName && rest.join(' ')) || undefined;
@@ -221,10 +233,10 @@ export async function POST(request: Request) {
   const ghl = !email ? undefined : addToGhl({
     email, firstName: firstName || undefined, lastName,
     tags: [
-      ...keys.map(key => key && (LISTS[key] ?? key)),
+      ...keys.map(key => key && (own(LISTS, key) ?? key)),
       type === 'enquiry' && 'Enquiry', type === 'enquiry' && data.interest && `Interest — ${data.interest}`,
       type === 'invitation' && data.invitation && `Invitation — ${data.invitation}`,
-      type === 'waitlist' && !free && data.product && !PRODUCT_LISTS[data.product] && `Waitlist — ${data.product}`,
+      type === 'waitlist' && !free && data.product && !own(PRODUCT_LISTS, data.product) && `Waitlist — ${data.product}`,
       (type === 'newsletter' || type === 'waitlist') && generalList && 'Newsletter',
       type === 'feedback' && 'Reader question',
       weekly && WEEKLY_TAG,
@@ -236,11 +248,12 @@ export async function POST(request: Request) {
 
   const reply = AUTO_REPLY[type];
   if (reply) {
-    const name = data.name ? `Hi ${esc(oneLine(data.name).split(' ')[0])},` : 'Hello,';
+    const first = oneLine(data.name ?? '').split(' ')[0];
+    const greeting = FIRST_NAME.test(first) ? `Hi ${first},` : 'Hello,';
     const sent = await resend.emails.send({
       from: RESEND_FROM, to: email, subject: reply.subject,
-      html: `<p style="font-family:sans-serif;font-size:15px;line-height:1.6">${name}</p><p style="font-family:sans-serif;font-size:15px;line-height:1.6">${reply.body}</p>`,
-      text: `${data.name ? `Hi ${oneLine(data.name).split(' ')[0]},` : 'Hello,'}\n\n${reply.body}`,
+      html: `<p style="font-family:sans-serif;font-size:15px;line-height:1.6">${esc(greeting)}</p><p style="font-family:sans-serif;font-size:15px;line-height:1.6">${reply.body}</p>`,
+      text: `${greeting}\n\n${reply.body}`,
     });
     if (sent.error) console.error('Resend auto-reply failed', sent.error);
   }

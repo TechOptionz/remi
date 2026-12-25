@@ -5,12 +5,12 @@
 //   programs:links:log  list: the last 200 changes, newest first
 // The code defaults (THINKIFIC_COURSES / SOLD_HERE in content/checkout.ts) still apply to any page the admin screen has
 // never touched, and to everything when Redis is not configured.
-import { createHash } from 'node:crypto';
 import { cache } from 'react';
 import { Redis } from '@upstash/redis';
 import { FREE, productBySlug } from '@/content/products';
 import { amountOf, checkoutHref, SOLD_HERE, THINKIFIC_COURSES } from '@/content/checkout';
 import { thinkificReady } from '@/lib/thinkific';
+import { attempt } from '@/lib/guard';
 
 export type ProgramLink = { courseId: number | null; onSale: boolean; at: string };
 export type LinkChange = ProgramLink & { slug: string; course?: string };
@@ -95,19 +95,7 @@ export async function liveFree(slug: string) {
 }
 
 /** A free registration creates a student and sends email, so each connection gets a few an hour (no limit without Redis). */
-export async function enrolAllowed(ip: string) {
-  const r = redis();
-  if (!r) return true;
-  const key = `programs:enrol:rate:${createHash('sha256').update(ip).digest('hex').slice(0, 24)}`;
-  try {
-    const n = await r.incr(key);
-    if (n === 1) await r.expire(key, 60 * 60);
-    return n <= 5;
-  } catch (e) {
-    console.error('Enrolment rate limit could not be read', e);
-    return true;
-  }
-}
+export const enrolAllowed = (ip: string) => attempt('enrol', ip, 5, 60 * 60);
 
 /** Where the program's buy buttons go: its outside `buyHref`, Stripe Checkout when on sale, else null (its sign-up). */
 export async function liveBuyHref(slug: string) {
