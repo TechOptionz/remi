@@ -1,7 +1,8 @@
 // Which programs can be bought on the site, and where their buy buttons go: Stripe Checkout on this site, then the buyer
 // is enrolled in the program's Thinkific course (lib/product-sales.ts, lib/thinkific.ts). Open by default (SOLD_HERE, Nov 2026):
 // Critical Alignment Model for Leaders, Trust That Holds and the free Safe or Risky Problems? (a registration, not a
-// sale); the other programs keep their "Coming soon" / waitlist sign-ups until the admin screen (/admin) opens them.
+// sale) and, since Dec 2026, Selling from Stage Fundamentals; the other programs keep their "Coming soon" / waitlist sign-ups
+// until the admin screen (/admin) opens them.
 // A paid program goes on sale when BOTH
 //   - STRIPE_SECRET_KEY is set at build time, and
 //   - its Thinkific course id is in THINKIFIC_COURSES below,
@@ -15,7 +16,8 @@ import { RANGE_DESIGNS } from '@/content/product-ranges';
 /** The programs that are open by default (a link saved on the admin screen, /admin, wins over this): a paid one is sold
  *  through Stripe Checkout and the buyer enrolled in its Thinkific course; a free one (Safe or Risky Problems?) has a
  *  registration form on its page that enrols the person straight away (liveFree in lib/program-links.ts). */
-export const SOLD_HERE = new Set(['critical-alignment-model-for-leaders', 'trust-that-holds', 'safe-or-risky-problems']);
+export const SOLD_HERE = new Set(['critical-alignment-model-for-leaders', 'trust-that-holds', 'safe-or-risky-problems',
+  'selling-from-stage-fundamentals']);
 
 /** Thinkific course id for each program, by product slug: the number in the course's admin address,
  *  https://remi-s-site-9bea.thinkific.com/manage/courses/<id>. Add a line as each course is built. */
@@ -57,14 +59,18 @@ export const THINKIFIC_COURSES: Record<string, number> = {
   'core-improve-innovate': 3572984,
 };
 
-/** Programs whose price is shown before GST ("$79 AUD + GST"): Checkout adds 10% GST on top. Every other price
- *  already includes GST, and Checkout shows the GST inside it on the receipt. */
-export const PLUS_GST = new Set(['critical-alignment-model-for-leaders', 'ultimate-influence-foundations']);
+/** Programs priced before GST: Checkout adds 10% GST on top of the amount below. Every other price already includes
+ *  GST, and Checkout shows the GST inside it on the receipt. A product with a `net` figure (plusGst in
+ *  content/products.ts: Critical Alignment Model for Leaders, $79 + $7.90 GST) shows the total everywhere, "AUD $86.90
+ *  including GST, one payment"; Ultimate Influence Foundations (not on sale yet) still shows its deck's "$79 + GST". */
+export const PLUS_GST = new Set([...PRODUCTS.filter(p => p.net).map(p => p.slug), 'ultimate-influence-foundations']);
 
-/** The price in cents before any added GST: the first figure the page shows ("AUD $1,997 including GST" → 199700;
- *  "AUD $197 or 4 payments of $59" → 19700, the one-payment price). 0 for a free program. */
+/** The amount in cents that Checkout is given: the figure before GST for a PLUS_GST program (its `net`), otherwise
+ *  the first figure the page shows ("AUD $1,997 including GST" → 199700; "AUD $197 or 4 payments of $59" → 19700, the
+ *  one-payment price). 0 for a free program. */
 export function amountOf(p: Product) {
-  const m = p.price && p.price !== FREE ? p.price.match(/\$\s*([\d,]+(?:\.\d+)?)/) : null;
+  const shown = p.net ?? p.price;
+  const m = shown && p.price !== FREE ? shown.match(/\$\s*([\d,]+(?:\.\d+)?)/) : null;
   return m ? Math.round(parseFloat(m[1].replace(/,/g, '')) * 100) : 0;
 }
 

@@ -1,19 +1,19 @@
-// Private: the weekly teaching consent records (lib/consent.ts), for the team. Open /stats/consent?key=<STATS_KEY>;
-// without the right key the page 404s. Not in the sitemap, not indexed, rendered on request.
+// Private: the weekly teaching consent records (lib/consent.ts), for the team. Open /stats/consent: it
+// asks for the team sign-in (lib/admin-auth.ts) and comes back here. Not in the sitemap, not indexed, rendered on request.
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { WEEKLY_CONSENT_VERSIONS, WEEKLY_UNSUBSCRIBE_PATH } from '@/content/consent';
 import { SITE_URL } from '@/content/site';
 import { consentLog, consentStoreEnabled, currentChoices, type ConsentEvent } from '@/lib/consent';
+import { isAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Weekly teaching consent — Remi Pearson', robots: { index: false, follow: false } };
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', dateStyle: 'medium', timeStyle: 'short' });
 
-export default async function ConsentPage({ searchParams }: { searchParams: Promise<{ key?: string }> }) {
-  const { key } = await searchParams;
-  if (!process.env.STATS_KEY || key !== process.env.STATS_KEY) notFound();
+export default async function ConsentPage() {
+  if (!(await isAdmin())) redirect('/admin?next=/stats/consent');
   const log = await consentLog();
   const current = currentChoices(log);
   // For each person, the yes that their current choice rests on (the newest opt-in)
@@ -21,7 +21,6 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
   for (const e of log) if (e.action === 'opt_in' && !lastYes.has(e.email)) lastYes.set(e.email, e);
   const inNow = current.filter(e => e.action === 'opt_in');
   const outNow = current.filter(e => e.action === 'opt_out');
-  const csv = `/api/consent?key=${encodeURIComponent(key)}`;
 
   return (
     <main className="pr-page pr-page--cream">
@@ -30,7 +29,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
         <h1 className="pr-title">Weekly teaching consent</h1>
         <p className="pr-lede">{inNow.length} people currently receive the weekly teaching emails; {outNow.length} have unsubscribed. Only the people under “Opted in” may be sent them. Times are Sydney time.</p>
         {!consentStoreEnabled() && <p className="form-error">Records are off: the Upstash settings are missing on this server.</p>}
-        <p><a className="pr-btn" href={csv}>Download every record (CSV)</a></p>
+        <p><a className="pr-btn" href="/api/consent">Download every record (CSV)</a></p>
         <p>Unsubscribe link for the footer of every weekly email: <code>{`${SITE_URL}${WEEKLY_UNSUBSCRIBE_PATH}?email={{{EMAIL}}}`}</code></p>
 
         <h2>Current choices</h2>

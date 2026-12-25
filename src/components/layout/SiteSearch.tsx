@@ -6,17 +6,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { SEARCH_SUGGESTIONS } from '@/content/site';
-import { highlighter, normalise, prepare, queryTokens, search, type SearchHit, type SearchIndex } from '@/lib/search';
+import { highlighter, loadSearchIndex, normalise, queryTokens, search, type SearchHit, type SearchIndex } from '@/lib/search';
 import Icon from '@/components/shared/Icon';
 import { scrollToY } from '@/lib/smooth-scroll';
 
 type Target = { a: string; h: string };
 
-let indexPromise: Promise<SearchIndex> | null = null;
-const loadIndex = () => (indexPromise ??= fetch('/search-index.json')
-  .then(r => { if (!r.ok) throw new Error(`search index: ${r.status}`); return r.json(); })
-  .then(prepare)
-  .catch(err => { indexPromise = null; throw err; }));
 
 /** Letters and digits only, so "✳ Safe versus Risky Problems ✳" or "01 SEE" compare cleanly. */
 const key = (s: string) => normalise(s).replace(/[^\p{L}\p{N}]/gu, '');
@@ -97,7 +92,7 @@ export default function SiteSearch({ onOpen }: { onOpen?: () => void }) {
       onOpen?.();
       el.showModal();
       input.current?.select();
-      loadIndex().then(setIndex, () => setFailed(true));
+      loadSearchIndex().then(setIndex, () => setFailed(true));
     } else if (!open && el.open) el.close();
   }, [open, onOpen]);
 

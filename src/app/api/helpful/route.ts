@@ -3,6 +3,7 @@
 // POST /api/helpful { slug, answer }      → the same, after recording the vote (once per connection per article per day)
 import { ARTICLES } from '@/content/articles';
 import { SHOW_FROM, countsFor, vote, type Counts } from '@/lib/helpful';
+import { ipOf, sameOrigin } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -18,11 +19,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return fail('Invalid request.', 403);
   let body: { slug?: unknown; answer?: unknown };
   try { body = await request.json(); } catch { return fail('Invalid request.', 400); }
   const slug = typeof body.slug === 'string' ? body.slug : '';
   const answer = body.answer === 'yes' || body.answer === 'no' ? body.answer : null;
   if (!SLUGS.has(slug) || !answer) return fail('Invalid request.', 400);
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
-  try { return reply(await vote(slug, answer, ip)); } catch (e) { console.error('Helpful vote failed', e); return fail('Unavailable.', 503); }
+  try { return reply(await vote(slug, answer, ipOf(request.headers))); } catch (e) { console.error('Helpful vote failed', e); return fail('Unavailable.', 503); }
 }

@@ -1,8 +1,9 @@
 // The Critical Alignment Model for Leaders product's sales page (/products/critical-alignment-model-for-leaders), from the
 // seven-part design "Critical-Alignment-Model-for-Leaders-Mockup" (Oct 2026), copy carried over word for word. Sections in
 // components/cam-landing/, styles in styles/cam-landing.css on the shared kit in styles/landing.css, photos cut from the
-// design in public/assets/cam-landing/. The price comes from the product in content/products.ts (shown plus GST, with the
-// GST-inclusive figure worked out here); until it has a `buyHref` every buy button goes to the closing band (#get), which
+// design in public/assets/cam-landing/. The price comes from the product in content/products.ts: the total the buyer pays,
+// "$86.90 AUD including GST", one payment (Remi, Dec 2026: the page had led with "$79 AUD + GST" while the buy button
+// and the cards said $79; Checkout still itemises it as $79 + $7.90 GST); until it has a `buyHref` every buy button goes to the closing band (#get), which
 // takes "tell me when it's ready" sign-ups instead of a payment.
 import { productBySlug } from '@/content/products';
 import { CAM_PROFILER_HREF } from '@/content/ideas';
@@ -15,10 +16,8 @@ export const CAML_BUY_HREF = product?.buyHref ?? null;
 export const CAML_CTA_HREF = CAML_BUY_HREF ?? '#get';
 export { CAM_PROFILER_HREF };
 
-/** "$79" and "$86.90": the product's price before GST, and with Australia's 10% GST added. */
-const amount = Number((product?.price ?? 'AUD $79').replace(/[^0-9.]/g, ''));
-export const CAML_PRICE = `$${amount}`;
-export const CAML_PRICE_INC_GST = `$${(amount * 1.1).toFixed(2)}`;
+/** "$86.90": the figure in the product's price, which is what the buyer pays, GST included. */
+export const CAML_PRICE = product?.price?.match(/\$[\d,.]*\d/)?.[0] ?? '';
 
 export const INCLUDES = ['Nine videos with Remi', 'Workbooks', 'Practical examples', 'Downloadable transcripts', 'Free Mini Profiler access'];
 
@@ -74,7 +73,7 @@ export const FAQ = [
   { q: 'Is this live or self-paced?', a: ['Self-paced recorded videos.', 'Immediate access after purchase.'] },
   { q: 'What is included?', a: ['Nine videos, workbooks, examples, transcripts and free Mini Profiler access.'] },
   { q: 'Can I use it with paying clients?', a: ['Yes, including consulting, coaching, training and facilitation.'] },
-  { q: 'Is this a subscription?', a: [`No. ${CAML_PRICE} AUD + GST.`, `${CAML_PRICE_INC_GST} AUD including GST.`, 'One payment.'] },
+  { q: 'Is this a subscription?', a: [`No. ${CAML_PRICE} AUD including GST.`, 'One payment.'] },
   { q: 'Does it teach Purpose?', a: ['Yes, within the overview and in a dedicated video.'] },
   { q: 'What about refunds?', a: ['No change-of-mind refunds for this immediate-access digital product.', 'Applicable consumer rights remain unaffected.'] },
 ];

@@ -2,8 +2,9 @@
 // to the pitch structure, a separate product from the full Selling from Stage program (/products/selling-from-stage).
 // From Remi's copy deck "SELLING FROM STAGE 79 DOLLAR LANDING PAGE COPY" and the four-part mockup "SFS SMALL PROGRAM
 // MOCKUP ONE–FOUR" (Oct 2026). Copy carried over word for word from the deck (the mockups shorten it; the deck wins);
-// the layout and pictures follow the mockups. Not on sale yet: every "Join the waitlist" goes to the closing band
-// (#get). The homepage Spotlight's Selling from Stage slide opens this page (SFS_MINI_HREF in content/home.ts).
+// the layout and pictures follow the mockups. On sale since Dec 2026 (SOLD_HERE in content/checkout.ts, Thinkific course
+// 3577788): its buttons, the notes under them and the waitlist question switch to purchase wording through <OnSale>
+// (SALE_NOTE, FAQ_ON_SALE below); taken off sale, the deck's "Join the waitlist" copy and form return. The homepage Spotlight's Selling from Stage slide opens this page (SFS_MINI_HREF in content/home.ts).
 // Component: components/sff-landing/SffLanding.tsx; styles: styles/sff-landing.css (.sff-*); photos cut from the
 // mockups in public/assets/sff-landing/.
 import { programOf, type Faq } from '@/content/program-landing';
@@ -80,3 +81,17 @@ export const FAQ: Faq[] = [
   { q: 'Does it include coaching or feedback?', a: 'No. This is self-paced video teaching that you can use to prepare and practise independently.' },
   { q: 'What happens when I join the waitlist?', a: 'You’ll be notified when we’re taking applications again, so you can decide whether you’d like to join.' },
 ];
+
+// Shown in place of the deck's waitlist wording once the program is on sale; the waitlist copy above comes back if it
+// is taken off sale.
+
+/** Under each buy button and in the close. */
+export const SALE_NOTE = 'Secure checkout through Stripe. Your access details are emailed to you as soon as you’ve paid.';
+
+/** FAQ answers that change once the program is on sale, by the waitlist question they replace. */
+export const FAQ_ON_SALE: Record<string, Faq> = {
+  'What happens when I join the waitlist?': {
+    q: 'What happens after I buy?',
+    a: 'You’ll pay through a secure Stripe checkout. Straight afterwards you’re enrolled in the program in Remi’s online school and emailed how to sign in (if you’re new to the school, you’ll also receive an email to set your password). Your receipt comes separately from Stripe.',
+  },
+};

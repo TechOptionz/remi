@@ -1,5 +1,8 @@
-// "Talk to Remi" chat widget content. Replies are scripted and matched on keywords;
-// swap the reply step in components/shared/ChatWidget.tsx for a real backend later.
+// "Talk to Remi" chat widget content. Speaking, facilitation, media and coaching questions get a scripted reply
+// (matched on keywords below) that leads to the enquiry form; anything else is looked up in the site search index
+// (`suggest` in lib/search.ts) and answered with up to three matching articles, programs or pages, falling back to
+// the scripted reply when nothing matches. Selling from Stage and CAM for Leaders (CHAT_FEATURED) are recommended
+// by name under those pages whenever the question touches their subject.
 
 export type ChatReply = { text: string; cta: string; interest: string };
 
@@ -7,10 +10,18 @@ export const CHAT = {
   title: 'Talk to Remi',
   avatar: '/assets/photos/story.webp',
   teaser: 'Have a question? Talk to Remi',
-  greeting: "Hi, thanks for stopping by. Ask about keynotes, strategy days, media or Remi's books and programs. Pick a topic or type a question.",
-  placeholder: 'Ask about keynotes, strategy days…',
+  greeting: "Hi, thanks for stopping by. Ask about anything you're working through and I'll point you to Remi's articles, models and programs, or ask about keynotes, strategy days and media. Pick a topic or type a question.",
+  placeholder: 'Ask a question or name a topic…',
   formLink: 'Prefer a form? Send a full enquiry',
-  quickReplies: ['Keynote speaking', 'Strategy day', 'Podcast / media', 'Books & programs'],
+  quickReplies: ['Relationships', 'Leadership', 'Self-esteem', 'Selling from Stage', 'Critical Alignment Model', 'Keynote speaking', 'Strategy day', 'Podcast / media', 'Books & programs'],
+  /** Shown above the pages the chat found on the site */
+  foundText: 'Here’s what I found on the site that might help:',
+  /** Closes the latest answer, above all the quick replies again; `ask` links to the enquiry form */
+  again: { ask: 'Ask the team', rest: ' or dive into more of Remi’s world…' },
+  /** Label over the featured programs (CHAT_FEATURED), and the opening line when they are all the chat found */
+  featuredLabel: 'Remi’s program on this',
+  featuredLabelMany: 'Remi’s programs on this',
+  featuredText: 'Remi has a program built for exactly this:',
   replyDelayMs: 1100,
 };
 
@@ -23,9 +34,32 @@ export const CHAT_REPLIES: Record<string, ChatReply> = {
   Other: { text: "Good question. I can help with keynotes, strategy days, media and Remi's books and programs. For anything else, send the details through the enquiry form and Remi's team will pick it up.", cta: 'Open the enquiry form', interest: 'Other' },
 };
 
+/** Offered for a books / programs question that names nothing more specific */
+export const CHAT_BROWSE = [
+  { href: '/programs', title: 'Programs', heading: 'Where shall we begin?' },
+  { href: '/products', title: 'Self-paced programs', heading: 'Every program, by topic, with its price' },
+  { href: '/books', title: 'Books', heading: 'Remi’s books' },
+];
+
+/** Programs the chat recommends by name whenever a question touches their subject (`match`, tested on the lower-cased
+ *  question), under the pages it found; a books / programs question gets both. Copy is the products' own line. */
+export const CHAT_FEATURED: { href: string; title: string; heading: string; match: RegExp }[] = [
+  { href: '/products/selling-from-stage', title: 'Selling from Stage',
+    heading: 'Learn how to shape a compelling offer and communicate its value, on a live stage or a webinar.',
+    match: /\bsell|\bsales|\bpitch|\bstage|\bwebinar|\boffer|\binfluenc|\bpersua|\bclients?\b|\baudience|\bpresent|\bmarketing|\blaunch|\benrol/ },
+  { href: '/products/critical-alignment-model-for-leaders', title: 'Critical Alignment Model for Leaders',
+    heading: 'A practical framework for assessing what’s happening, comparing it with what excellence would look like, and deciding where to intervene.',
+    match: /\blead|\bteams?\b|\bmanag|\balign|\bcam\b|\bcritical alignment|\bdecision|\bculture|\bstaff|\bemployee|\bperformance|\borgani[sz]|\bexecutive|\bceo\b|\bfounder|\bboss/ },
+];
+
+/** Topics answered with the scripted reply only; every other question is looked up on the site first */
+export const CHAT_SCRIPTED = new Set(['Speaking', 'Facilitation', 'Media', 'Coaching']);
+
 // First match wins, top to bottom; anything else falls through to "Other"
 export const CHAT_TOPICS: [RegExp, string][] = [
   [/coach/, 'Coaching'],
+  // Selling from Stage is a program, not a speaking enquiry: look it up on the site
+  [/\bsell|\bsales|\bpitch/, 'Other'],
   [/keynote|speak|stage|conference|event/, 'Speaking'],
   [/strateg|facilitat|offsite|board|workshop/, 'Facilitation'],
   [/podcast|media|interview|press|\btv\b|television|radio/, 'Media'],

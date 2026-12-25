@@ -1,5 +1,6 @@
 // Private: link each course in Remi's Thinkific school to its program page on the site, and put it on sale.
-// Open /admin and enter the password (ADMIN_PASSWORD; lib/admin-auth.ts); signed in for 7 days on that browser.
+// Open /admin and enter the password (ADMIN_PASSWORD; lib/admin-auth.ts); signed in for 7 days on that browser. The same sign-in opens the team's other private
+// pages (/stats, /stats/consent), linked from the top of this screen, and the form that re-sends a buyer's email.
 // Not in the sitemap, not indexed, rendered on request. Saving writes to Redis (lib/program-links.ts) and refreshes the
 // program's page, so its sign-up turns into a Buy button (Stripe Checkout → enrolment in the linked course) or back.
 import type { Metadata } from 'next';
@@ -9,7 +10,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { PRODUCTS, FREE, productBySlug, productHref } from '@/content/products';
 import { amountOf } from '@/content/checkout';
 import { LINKS_TAG, linkOf, linksReady, liveCoursesOf, liveFree, liveOnSale, recentChanges, saveLink } from '@/lib/program-links';
-import { adminReady, isAdmin, signIn } from '@/lib/admin-auth';
+import { adminReady, isAdmin, passwordIsShort, signIn, signOut, SIGN_IN_ERRORS, teamPage, type SignInError } from '@/lib/admin-auth';
 import { listCourses, thinkificReady, type SchoolCourse } from '@/lib/thinkific';
 
 export const dynamic = 'force-dynamic';
@@ -63,9 +64,9 @@ async function saveBundle(form: FormData) {
   redirect(`/admin?saved=${slug}`);
 }
 
-export default async function ProgramLinksPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { saved, error } = await searchParams;
-  if (!(await isAdmin())) return <SignIn error={error} ready={adminReady()} />;
+export default async function ProgramLinksPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; next?: string }> }) {
+  const { saved, error, next } = await searchParams;
+  if (!(await isAdmin())) return <SignIn error={error} ready={adminReady()} next={teamPage(next)} />;
 
   let courses: SchoolCourse[] = [];
   let thinkificError: string | null = null;
@@ -99,7 +100,19 @@ export default async function ProgramLinksPage({ searchParams }: { searchParams:
         <ul className="adm-checks">
           <li className={thinkificReady() && !thinkificError ? 'ok' : 'bad'}>Thinkific: {thinkificError ? `could not load the courses (${thinkificError})` : thinkificReady() ? `${courses.length} courses found` : 'not set up on this server'}</li>
           <li className={linksReady() ? 'ok' : 'bad'}>Saving: {linksReady() ? 'ready' : 'Redis is not set up on this server, so links cannot be saved'}</li>
+          <li className={passwordIsShort() ? 'bad' : 'ok'}>Password: {passwordIsShort() ? 'short. Set a longer ADMIN_PASSWORD (12 characters or more) in Vercel' : 'long enough'}</li>
         </ul>
+
+        <nav className="adm-team" aria-label="Team pages">
+          <Link href="/stats">Reader stats</Link>
+          <Link href="/stats/consent">Weekly teaching consent records</Link>
+          {/* A plain link to a route that answers in text: re-sends a buyer their download or access email */}
+          <form action="/api/books/resend" method="get" className="adm-resend">
+            <label htmlFor="adm-order">Re-send a buyer’s email</label>
+            <input id="adm-order" name="order" placeholder="Stripe order (cs_…)" pattern="cs_.+" required autoComplete="off" />
+            <button type="submit">Send</button>
+          </form>
+        </nav>
 
         <div className="adm-list">
           {courses.map(c => {
@@ -204,6 +217,10 @@ export default async function ProgramLinksPage({ searchParams }: { searchParams:
             </ul>
           </>
         )}
+
+        <form action={leave} className="adm-signout">
+          <button type="submit">Sign out</button>
+        </form>
       </section>
     </main>
   );
@@ -211,12 +228,19 @@ export default async function ProgramLinksPage({ searchParams }: { searchParams:
 
 async function enter(form: FormData) {
   'use server';
-  const err = await signIn(String(form.get('pin') ?? ''));
-  redirect(err ? `/admin?error=${encodeURIComponent(err)}` : '/admin');
+  const next = teamPage(String(form.get('next') ?? ''));
+  const err = await signIn(String(form.get('pin') ?? '').slice(0, 200));
+  redirect(err ? `/admin?error=${err}${next === '/admin' ? '' : `&next=${next}`}` : next);
 }
 
-/** The sign-in screen: one password. */
-function SignIn({ error, ready }: { error?: string; ready: boolean }) {
+async function leave() {
+  'use server';
+  await signOut();
+  redirect('/admin');
+}
+
+/** The sign-in screen: one password. `next`: the team page that sent the visitor here, opened once they are in. */
+function SignIn({ error, ready, next }: { error?: string; ready: boolean; next: string }) {
   return (
     <main className="pr-page pr-page--cream">
       <section className="pr-hero adm adm-signin">
@@ -225,9 +249,10 @@ function SignIn({ error, ready }: { error?: string; ready: boolean }) {
         {ready ? (
           <form action={enter} className="adm-pin">
             <label htmlFor="adm-password">Enter your password</label>
+            <input type="hidden" name="next" value={next} />
             <input id="adm-password" name="pin" type="password" autoComplete="current-password" required autoFocus />
             <button type="submit" className="pr-btn">Sign in</button>
-            {error && <p className="form-error" role="alert">{error}</p>}
+            {error && Object.hasOwn(SIGN_IN_ERRORS, error) && <p className="form-error" role="alert">{SIGN_IN_ERRORS[error as SignInError]}</p>}
           </form>
         ) : <p className="form-error">Sign-in is not set up: add ADMIN_PASSWORD to this server’s settings.</p>}
       </section>

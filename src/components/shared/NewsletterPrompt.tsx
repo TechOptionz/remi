@@ -3,8 +3,8 @@
 // The Let Truth Lead sign-up pop-up (Nov 2026): a small card that slides in once someone has been on the site for
 // WAIT_MS, rather than on exit (leaving cannot be detected on phones). It is not a modal:
 // the page stays usable behind it. Bottom-left on desktop (the chat sits bottom-right), a bottom sheet on phones.
-// It closes with the X, Esc or a tap anywhere outside it, then stays away for QUIET_MS and comes back (the client's call: one
-// minute, no scrolling needed); it never shows to a browser that has joined the newsletter through any form
+// It closes with the X, Esc or a tap anywhere outside it, then stays away for QUIET_MS and comes back (the client's call: five
+// minutes, after one minute proved too often; no scrolling needed); it never shows to a browser that has joined the newsletter through any form
 // (NEWSLETTER_JOINED_KEY, set in lib/forms.ts), waits while the chat, search, mobile menu or a form field is in use, and skips the pages in SKIP.
 // Copy is the /subscribe page's own. Styles: styles/newsletter-prompt.css.
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -13,7 +13,7 @@ import { usePathname } from 'next/navigation';
 import { NEWSLETTER_JOINED_KEY, submitLead } from '@/lib/forms';
 
 const WAIT_MS = 15_000;
-const QUIET_MS = 60_000;
+const QUIET_MS = 5 * 60_000;
 const DISMISSED_KEY = 'rp:newsletter-prompt-dismissed';
 const SESSION_START_KEY = 'rp:visit-start';
 // The newsletter's own page, private / legal pages and the pages people land on after buying or unsubscribing

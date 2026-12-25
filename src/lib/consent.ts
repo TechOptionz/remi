@@ -1,13 +1,14 @@
 // Consent records for the weekly teaching emails (content/consent.ts). Server only.
 // Every yes and every unsubscribe is appended to `consent:weekly:log` (newest first, never edited) in the same Upstash
 // Redis store as lib/helpful.ts, and the person's current choice is kept in `consent:weekly:status:<email>`.
-// The team reads both at /stats/consent?key=<STATS_KEY> (CSV: /api/consent?key=<STATS_KEY>).
+// The team reads both at /stats/consent (CSV: /api/consent), signed in through /admin.
 // Alongside the log, the person's choice is applied in Resend (segment "Weekly teaching from Remi" and the topic of the
 // same name, which defaults to opted out so no existing contact receives it) and in GoHighLevel (tags).
 import { Redis } from '@upstash/redis';
 import { Resend } from 'resend';
 import { WEEKLY_CONSENT, WEEKLY_CONSENT_VERSIONS } from '@/content/consent';
 import { tagGhl } from '@/lib/ghl';
+import { maskEmail } from '@/lib/guard';
 
 export const WEEKLY_NAME = 'Weekly teaching from Remi';
 export const WEEKLY_TAG = 'Weekly teaching';
@@ -42,7 +43,7 @@ function redis() {
 export const consentStoreEnabled = () => !!redis();
 
 export const wordingOf = (version?: string) =>
-  (version && WEEKLY_CONSENT_VERSIONS[version]) ? { version, wording: WEEKLY_CONSENT_VERSIONS[version] } : { version: WEEKLY_CONSENT.version, wording: WEEKLY_CONSENT.text };
+  (version && Object.hasOwn(WEEKLY_CONSENT_VERSIONS, version)) ? { version, wording: WEEKLY_CONSENT_VERSIONS[version] } : { version: WEEKLY_CONSENT.version, wording: WEEKLY_CONSENT.text };
 
 async function writeEvent(e: ConsentEvent) {
   const r = redis();
@@ -109,10 +110,10 @@ async function applyInResend(email: string, optIn: boolean, firstName?: string) 
     }
     if (topicId) {
       const { error } = await resend.contacts.topics.update({ email, topics: [{ id: topicId, subscription: optIn ? 'opt_in' : 'opt_out' }] });
-      if (error) console.error('Resend weekly topic update failed', email, error);
+      if (error) console.error('Resend weekly topic update failed', maskEmail(email), error);
     }
   } catch (e) {
-    console.error('Resend weekly consent update failed', email, e);
+    console.error('Resend weekly consent update failed', maskEmail(email), e);
   }
 }
 
@@ -140,7 +141,13 @@ export async function recordOptOut(rawEmail: string, source: ConsentEvent['sourc
   return event;
 }
 
-const csvCell = (v: unknown) => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// Names, pages and addresses come from what visitors typed. A cell that starts like a formula (= + - @) would be run by
+// Excel or Sheets when the team opens the file, so it gets a leading apostrophe and stays text.
+const csvCell = (v: unknown) => {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
 export function toCsv(log: ConsentEvent[]) {
   const cols: (keyof ConsentEvent)[] = ['at', 'email', 'name', 'action', 'source', 'form', 'page', 'url', 'version', 'wording'];
   return [cols.join(','), ...log.map(e => cols.map(c => csvCell(e[c])).join(','))].join('\r\n');

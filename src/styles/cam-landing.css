@@ -7,12 +7,10 @@
 .cml-hero-body p:first-child { margin-top:24px; }
 .cml-hero .stl-hero-book { max-width:330px; }
 
-/* Price: "$79 AUD + GST" over the GST-inclusive line; compact is the smaller one in the CTA rows */
-.cml-price .stl-price span { font-size:.34em; }
-.cml-gst { margin:6px 0 0; font-family:var(--serif); font-size:clamp(19px,1.7vw,23px); }
+/* Price: "$86.90 AUD including GST" over its "One payment." note; compact is the smaller one in the CTA rows */
+.cml-price .stl-price span { display:block; margin:.3em 0 0; font-size:.3em; line-height:1.1; }
 .cml-price-note { margin:12px 0 22px; font-size:15.5px; }
 .cml-price--compact .stl-price { font-size:clamp(52px,5.4vw,70px); }
-.cml-price--compact .cml-gst { margin-top:4px; font-size:clamp(16px,1.4vw,19px); }
 .cml-price--compact .cml-price-note { margin:6px 0 0; }
 .cml-cta-row { display:flex; flex-wrap:wrap; align-items:center; gap:clamp(20px,3vw,40px); margin-top:clamp(28px,3.4vw,44px); }
 .cml-cta-row .cml-price { padding-left:clamp(20px,3vw,40px); border-left:1px solid var(--line); }

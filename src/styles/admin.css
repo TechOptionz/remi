@@ -47,3 +47,16 @@
 .adm-pin input { width: min(320px, 100%); font-size: 18px; letter-spacing: normal; text-align: left; }
 .adm-pin input:focus { outline: none; border-color: #b8892f; box-shadow: 0 0 0 3px rgba(184, 137, 47, .25); }
 .adm-pin .pr-btn { justify-self: center; }
+
+/* Sign out, under everything: a plain text button. */
+.adm-signout { margin-top: 40px; }
+.adm-signout button { padding: 0; font: inherit; font-size: 14px; color: inherit; text-decoration: underline; background: none; border: 0; cursor: pointer; opacity: .75; }
+.adm-signout button:hover, .adm-signout button:focus-visible { opacity: 1; }
+
+/* Links to the team's other private pages, and the re-send form, above the courses. */
+.adm-team { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 0 0 28px; font-size: 15px; }
+.adm-team a { text-decoration: underline; }
+.adm-resend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.adm-resend input { width: 220px; padding: 8px 10px; font: inherit; font-size: 14px; background: #fff; border: 1px solid rgba(34, 27, 23, .3); border-radius: 4px; }
+.adm-resend button { padding: 8px 14px; font: inherit; font-size: 14px; color: inherit; background: none; border: 1px solid currentColor; border-radius: 4px; cursor: pointer; }
+@media (max-width: 760px) { .adm-resend { margin-left: 0; } }
